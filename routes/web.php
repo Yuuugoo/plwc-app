@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\BudgetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\MeetingMinuteController;
 use App\Http\Controllers\Admin\NewcomerController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorshipServiceController;
@@ -160,6 +162,29 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
     Route::middleware('permission:' . Access::MANAGE_EVENTS)->group(function () {
         Route::resource('events', EventController::class)->except('show');
     });
+
+    // Meeting minutes: secretary writes, president / VP review and approve.
+    // The write routes come first so "minutes/create" is not read as an id.
+    Route::middleware('permission:' . Access::WRITE_NOTES)->group(function () {
+        Route::resource('minutes', MeetingMinuteController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+    });
+    Route::middleware('permission:' . Access::WRITE_NOTES . '|' . Access::REVIEW_NOTES)->group(function () {
+        Route::resource('minutes', MeetingMinuteController::class)->only(['index', 'show']);
+        Route::patch('minutes/{minute}/actions/{index}', [MeetingMinuteController::class, 'toggleAction'])
+            ->whereNumber('index')->name('minutes.actions.toggle');
+    });
+    Route::post('minutes/{minute}/approve', [MeetingMinuteController::class, 'approve'])
+        ->middleware('permission:' . Access::REVIEW_NOTES)->name('minutes.approve');
+
+    // Budget sheets (one per year): treasurer edits, president / VP approve.
+    Route::middleware('permission:' . Access::EDIT_BUDGET)->group(function () {
+        Route::resource('budget', BudgetController::class)->only(['store', 'update', 'destroy']);
+    });
+    Route::middleware('permission:' . Access::EDIT_BUDGET . '|' . Access::REVIEW_BUDGET)->group(function () {
+        Route::resource('budget', BudgetController::class)->only(['index', 'show']);
+    });
+    Route::post('budget/{budget}/approve', [BudgetController::class, 'approve'])
+        ->middleware('permission:' . Access::REVIEW_BUDGET)->name('budget.approve');
 });
 
 

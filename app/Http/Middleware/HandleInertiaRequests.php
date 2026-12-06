@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\BudgetYear;
+use App\Models\MeetingMinute;
 use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\Request;
@@ -53,6 +55,11 @@ class HandleInertiaRequests extends Middleware
                 'pendingUsers' => fn () => $user?->can(Access::APPROVE_MEMBERS)
                     ? User::pending()->count()
                     : 0,
+                // Items waiting for this reviewer's approval (sidebar badges).
+                'toReview' => fn () => [
+                    'minutes' => $user?->can(Access::REVIEW_NOTES) ? MeetingMinute::needsReview()->count() : 0,
+                    'budget' => $user?->can(Access::REVIEW_BUDGET) ? BudgetYear::needsReview()->count() : 0,
+                ],
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

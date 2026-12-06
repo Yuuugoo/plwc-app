@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, CalendarDays, CalendarPlus, Camera, HeartHandshake, ImagePlus, Images, Megaphone, Music, UserCheck, UserPlus, Users } from 'lucide-vue-next';
+import { ArrowRight, CalendarDays, CalendarPlus, Camera, HeartHandshake, ImagePlus, Images, Megaphone, Music, NotebookPen, UserCheck, UserPlus, Users, Wallet } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Avatar } from '@/Components/ui/avatar';
 import { Button } from '@/Components/ui/button';
@@ -16,6 +16,7 @@ const page = usePage();
 const user = computed(() => page.props.auth.user);
 const firstName = computed(() => user.value.name.split(' ')[0]);
 const has = (key) => props.stats[key] !== undefined;
+const can = computed(() => page.props.auth.can);
 
 const greeting = computed(() => {
     const hour = new Date().getHours();
@@ -30,9 +31,20 @@ const statCards = computed(() => [
     has('newcomers') && { label: 'Newcomers', value: props.stats.newcomers, icon: HeartHandshake, href: route('admin.newcomers.index'), tone: 'bg-rose-100 text-rose-700' },
     has('liveAnnouncements') && { label: 'Live announcements', value: props.stats.liveAnnouncements, icon: Megaphone, href: route('admin.announcements.index'), tone: 'bg-violet-100 text-violet-700' },
     has('upcomingEvents') && { label: 'Upcoming events', value: props.stats.upcomingEvents, icon: CalendarDays, href: route('admin.events.index'), tone: 'bg-teal-100 text-teal-700' },
+    has('minutesToReview') && { label: 'Minutes to review', value: props.stats.minutesToReview, icon: NotebookPen, href: route('admin.minutes.index', { status: 'needs_review' }), tone: props.stats.minutesToReview ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600' },
+    has('budget') && {
+        label: `${props.stats.budget.year} budget`,
+        value: !props.stats.budget.exists ? 'Not started' : props.stats.budget.status === 'approved' ? 'Approved' : 'Needs review',
+        icon: Wallet,
+        href: props.stats.budget.exists ? route('admin.budget.show', props.stats.budget.year) : route('admin.budget.index'),
+        tone: props.stats.budget.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700',
+    },
 ].filter(Boolean));
 
 const quickActions = computed(() => [
+    can.value['write notes'] && { label: 'Write meeting minutes', href: route('admin.minutes.create'), icon: NotebookPen },
+    can.value['review notes'] && props.stats.minutesToReview && { label: `Review minutes (${props.stats.minutesToReview})`, href: route('admin.minutes.index', { status: 'needs_review' }), icon: NotebookPen },
+    has('budget') && (props.stats.budget.exists || can.value['edit budget']) && { label: props.stats.budget.exists ? `Open the ${props.stats.budget.year} budget` : `Start the ${props.stats.budget.year} budget`, href: props.stats.budget.exists ? route('admin.budget.show', props.stats.budget.year) : route('admin.budget.index'), icon: Wallet },
     has('nextWorship') && (props.stats.nextWorship
         ? { label: `Edit worship flow (${formatDay(props.stats.nextWorship.date)})`, href: route('admin.worship.edit', props.stats.nextWorship.id), icon: Music }
         : { label: "Post this week's worship flow", href: route('admin.worship.create'), icon: Music }),
@@ -70,7 +82,7 @@ const quickActions = computed(() => [
                         <span :class="['flex h-10 w-10 items-center justify-center rounded-lg', card.tone]">
                             <component :is="card.icon" class="h-5 w-5" />
                         </span>
-                        <p class="mt-4 text-2xl font-bold text-foreground sm:text-3xl">{{ card.value }}</p>
+                        <p :class="['mt-4 font-bold text-foreground', typeof card.value === 'string' ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl']">{{ card.value }}</p>
                         <p class="mt-0.5 text-sm text-muted-foreground">{{ card.label }}</p>
                     </Card>
                 </Link>

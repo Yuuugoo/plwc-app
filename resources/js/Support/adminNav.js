@@ -1,4 +1,4 @@
-import { CalendarDays, HeartHandshake, Images, LayoutDashboard, Megaphone, Music, UserCog } from 'lucide-vue-next';
+import { CalendarDays, HeartHandshake, Images, LayoutDashboard, Megaphone, Music, NotebookPen, UserCog, Wallet } from 'lucide-vue-next';
 
 /**
  * Admin navigation grouped into sections and filtered by the permissions
@@ -39,6 +39,27 @@ export function adminNavGroups(auth) {
                 { label: 'Announcements', route: 'admin.announcements.index', match: 'admin.announcements.*', icon: Megaphone, show: can['manage announcements'] },
                 { label: 'Worship flow', route: 'admin.worship.index', match: 'admin.worship.*', icon: Music, show: can['manage worship'] },
                 { label: 'Events', route: 'admin.events.index', match: 'admin.events.*', icon: CalendarDays, show: can['manage events'] },
+            ],
+        },
+        {
+            label: 'Officer tools',
+            items: [
+                {
+                    label: 'Meeting minutes',
+                    route: 'admin.minutes.index',
+                    match: 'admin.minutes.*',
+                    icon: NotebookPen,
+                    show: can['write notes'] || can['review notes'],
+                    badge: auth?.toReview?.minutes || null,
+                },
+                {
+                    label: 'Budget',
+                    route: 'admin.budget.index',
+                    match: 'admin.budget.*',
+                    icon: Wallet,
+                    show: can['edit budget'] || can['review budget'],
+                    badge: auth?.toReview?.budget || null,
+                },
             ],
         },
         {

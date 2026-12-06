@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
+use App\Models\BudgetYear;
 use App\Models\Event;
 use App\Models\Gallery;
+use App\Models\MeetingMinute;
 use App\Models\NewFriend;
 use App\Models\User;
 use App\Models\WorshipService;
@@ -65,6 +67,15 @@ class DashboardController extends Controller
         if ($user->can(Access::MANAGE_WORSHIP)) {
             $next = WorshipService::whereDate('service_date', '>=', today())->orderBy('service_date')->first();
             $stats['nextWorship'] = $next ? ['id' => $next->id, 'date' => $next->service_date->toDateString()] : null;
+        }
+
+        if ($user->can(Access::WRITE_NOTES) || $user->can(Access::REVIEW_NOTES)) {
+            $stats['minutesToReview'] = MeetingMinute::needsReview()->count();
+        }
+
+        if ($user->can(Access::EDIT_BUDGET) || $user->can(Access::REVIEW_BUDGET)) {
+            $current = BudgetYear::where('year', now()->year)->first();
+            $stats['budget'] = ['year' => now()->year, 'exists' => (bool) $current, 'status' => $current?->status];
         }
 
         return Inertia::render('Dashboard', ['stats' => $stats]);
