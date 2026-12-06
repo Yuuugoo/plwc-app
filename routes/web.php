@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\NewFriendController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Gallery;
-use App\Models\NewFriend;
+use App\Support\Access;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -110,22 +111,41 @@ Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::prefix('crud')->middleware(['auth', 'verified'])->group(function () {
+// Admin area. Every route needs a signed-in, approved account (see the
+// EnsureAccountIsApproved middleware) plus the permission named below.
+// Permissions per church office are defined in App\Support\Access.
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Access::ACCESS_ADMIN])->group(function () {
+    Route::middleware('permission:' . Access::APPROVE_MEMBERS . '|' . Access::MANAGE_USERS)->group(function () {
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
+        Route::post('/users/{user}/reject', [UserController::class, 'reject'])->name('users.reject');
+    });
 
+    Route::middleware('permission:' . Access::MANAGE_USERS)->group(function () {
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.roles');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
+});
+
+Route::prefix('crud')->middleware(['auth', 'permission:' . Access::ACCESS_ADMIN])->group(function () {
+
+    Route::middleware('permission:' . Access::MANAGE_GALLERY)->group(function () {
     Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
     Route::get('/gallery/create', [GalleryController::class, 'create'])->name('gallery.create');
     Route::post('/gallery', [GalleryController::class, 'store'])->name('gallery.store');
-    Route::post('/gallery/upload', [GalleryController::class, 'upload'])->name('gallery.upload');
     Route::get('/gallery/{gallery}/edit', [GalleryController::class, 'edit'])->name('gallery.edit');
     Route::delete('/gallery/{gallery}', [GalleryController::class, 'destroy'])->name('gallery.destroy');
+    });
 
-
+    Route::middleware('permission:' . Access::MANAGE_NEWCOMERS)->group(function () {
     Route::get('/new-friends', [NewFriendController::class, 'index'])->name('new-friends');
     Route::get('/new-friends/create', [NewFriendController::class, 'create'])->name('new-friends.create');
     Route::post('/new-friends', [NewFriendController::class, 'store'])->name('new-friends.store');
     Route::get('/new-friends/{newFriend}/edit', [NewFriendController::class, 'edit'])->name('new-friends.edit');
     Route::put('/new-friends/{newFriend}', [NewFriendController::class, 'update'])->name('new-friends.update');
     Route::delete('/new-friends/{newFriend}', [NewFriendController::class, 'destroy'])->name('new-friends.destroy');
+    });
 
 });
 

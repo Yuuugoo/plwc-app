@@ -153,7 +153,7 @@
                             :href="route('login')"
                             class="btn-primary"
                         >
-                            Log in
+                            Member login
                         </Link>
                     </div>
                     <DropdownFlowbite />
@@ -312,7 +312,7 @@
                         :href="route('login')"
                         class="btn-primary"
                     >
-                        Log in
+                        Member login
                     </Link>
                 </div>
                <DropdownFlowbite />
@@ -324,7 +324,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
-import { initFlowbite } from 'flowbite';
 import NavLink from '@/Components/NavLink.vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import DropdownFlowbite from './DropdownFlowbite.vue';
@@ -389,8 +388,6 @@ const groupLinks = [
 ];
 
 onMounted(() => {
-    initFlowbite();
-    
     window.addEventListener('scroll', () => {
         isScrolled.value = window.scrollY > 20;
     });

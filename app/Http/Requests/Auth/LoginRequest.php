@@ -49,6 +49,18 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Correct password, but the account has not been approved (yet).
+        $user = Auth::user();
+        if (! $user->isApproved()) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => $user->status === 'rejected'
+                    ? __('Your account request was not approved. Please contact a church leader.')
+                    : __('Your account is waiting for approval by a church leader. You will be able to sign in once it is approved.'),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

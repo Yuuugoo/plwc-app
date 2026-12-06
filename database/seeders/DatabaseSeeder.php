@@ -13,11 +13,13 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // \App\Models\User::factory(10)->create();
+        $this->call(RolesAndPermissionsSeeder::class);
         $this->call(NewFriendSeeder::class);
-        
+
+        // Local test account (password: "password"), with full access.
         \App\Models\User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
-        ]);
+        ])->assignRole(\App\Support\Access::SUPER_ADMIN);
     }
 }
