@@ -49,7 +49,7 @@ const logout = () => router.post(route('logout'));
 
     <div class="min-h-screen bg-slate-50">
         <!-- Desktop sidebar -->
-        <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+        <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block print:!hidden">
             <AdminSidebar />
         </aside>
 
@@ -62,9 +62,9 @@ const logout = () => router.post(route('logout'));
             </SheetContent>
         </Sheet>
 
-        <div class="flex min-h-screen min-w-0 flex-col lg:pl-64">
+        <div class="flex min-h-screen min-w-0 flex-col lg:pl-64 print:!pl-0">
             <!-- Top bar -->
-            <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6">
+            <header class="sticky top-0 z-20 flex print:hidden h-16 items-center gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6">
                 <Button variant="ghost" size="icon" class="-ml-1 lg:hidden" aria-label="Open navigation" @click="mobileOpen = true">
                     <Menu class="!size-5" />
                 </Button>
