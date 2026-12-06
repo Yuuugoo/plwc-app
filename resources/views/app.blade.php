@@ -6,8 +6,8 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         
         <!-- Primary Meta Tags -->
-        <title>{{ config('app.name', 'PLWC') }}</title>
-        <meta name="title" content="{{ config('app.name', 'PLWC') }}">
+        <title inertia>{{ config('app.name', 'PLWC - Philippines Lake-Wood Church') }}</title>
+        <meta name="title" content="{{ config('app.name', 'PLWC - Philippines Lake-Wood Church') }}">
         <meta name="description" content="We are a Presbyterian Church in the Philippines. Join us for worship, fellowship & growth.">
         <meta name="keywords" content="plwc, PLWC, Lake-Wood Church, Philippine Lake-Wood Church">
         <meta name="naver-site-verification" content="" />
