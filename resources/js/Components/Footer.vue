@@ -29,6 +29,9 @@ const links = [
                     <li v-for="link in links" :key="link.route">
                         <Link :href="route(link.route)" class="transition hover:text-white">{{ $t(link.text) }}</Link>
                     </li>
+                    <li>
+                        <Link :href="route('login')" class="transition hover:text-white">Member login</Link>
+                    </li>
                 </ul>
             </div>
 

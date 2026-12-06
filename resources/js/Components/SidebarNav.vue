@@ -1,91 +1,44 @@
 <template>
     <aside
         id="logo-sidebar"
-        class="fixed top-0 hidden sm:block left-0 z-40 w-64 h-screen pt-8 transition-transform bg-white border-r border-gray-200"
+        class="fixed top-0 left-0 z-40 hidden h-screen w-64 border-r border-slate-200 bg-white pt-8 sm:block"
         aria-label="Sidebar"
     >
-        <!-- Logo -->
         <div class="px-6 pb-4">
-            <Link :href="route('home')" class="flex justify-center items-center mb-6">
-                <ApplicationLogo class="block h-10 lg:h-20 w-auto fill-current text-gray-800" />
+            <Link :href="route('home')" class="mb-6 flex items-center justify-center">
+                <ApplicationLogo class="block h-10 w-auto fill-current text-gray-800 lg:h-20" />
             </Link>
         </div>
 
-        <!-- Navigation Links -->
-        <div class="h-full px-6 overflow-y-auto bg-white">
-            <ul class="space-y-4 font-medium">
-                <!-- Dashboard -->
-                <li>
-                    <DashboardNavLink
-                        :href="route('dashboard')"
-                        :active="route().current('dashboard')"
-                        class="flex items-center p-3 w-full text-gray-900 rounded-lg bg-blue-600 hover:bg-blue-700 hover:text-white group"
+        <nav class="h-full overflow-y-auto px-4">
+            <ul class="space-y-1 text-sm font-medium">
+                <li v-for="item in visibleItems" :key="item.route">
+                    <Link
+                        :href="route(item.route)"
+                        class="flex items-center justify-between rounded-xl px-4 py-2.5 transition"
+                        :class="route().current(item.match ?? item.route)
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'text-slate-700 hover:bg-slate-100'"
                     >
-                    
-                        <span class="ml-3">Dashboard</span>
-                    </DashboardNavLink>
-                </li>
-
-                <!-- CRUD Dropdown -->
-                <li>
-                    <button
-                        type="button"
-                        class="flex items-center text-sm w-full p-2 text-white rounded-lg bg-blue-600 hover:bg-blue-700 group"
-                        @click="showCrudDropdown = !showCrudDropdown"
-                    >
-                        <span class="ml-4">CRUD</span>
-                        <svg
-                            class="w-4 h-3 ml-auto transition-transform"
-                            :class="{ 'rotate-180': showCrudDropdown }"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
-                        </svg>
-                    </button>
-                    <ul v-if="showCrudDropdown" class="pl-6 space-y-2 mt-2">
-                        <li>
-                            <DashboardNavLink
-                                :href="route('gallery.index')"
-                                :active="route().current('gallery.index')"
-                                class="flex items-center p-2 w-full rounded-lg bg-blue-600 hover:bg-green-600 group"
-                            >
-                                <span class="ml-3">Gallery</span>
-                            </DashboardNavLink>
-                        </li>
-                        <li>
-                            <DashboardNavLink
-                                :href="route('new-friends')"
-                                :active="route().current('new-friends')"
-                                class="flex items-center p-2 w-full text-white rounded-lg bg-blue-600 hover:bg-green-600 group"
-                            >
-                                <span class="ml-3">New Friends</span>
-                            </DashboardNavLink>
-                        </li>
-                    </ul>
-                </li>
-                <li>
-                    <DashboardNavLink
-                        :href="route('settings')"
-                        :active="route().current('settings')"
-                        class="flex items-center p-3 w-full text-gray-900 rounded-lg bg-blue-600 hover:bg-blue-700 hover:text-white group"
-                    >
-                    
-                        <span class="ml-3">Settings</span>
-                    </DashboardNavLink>
+                        <span>{{ item.label }}</span>
+                        <span
+                            v-if="item.badge"
+                            class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                            :class="route().current(item.match ?? item.route) ? 'bg-white text-indigo-700' : 'bg-amber-100 text-amber-800'"
+                        >{{ item.badge }}</span>
+                    </Link>
                 </li>
             </ul>
-        </div>
+        </nav>
     </aside>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import DashboardNavLink from '@/Components/DashboardNavLink.vue';
+import { adminNavItems } from '@/Support/adminNav';
 
-const showCrudDropdown = ref(false);
+const page = usePage();
+const visibleItems = computed(() => adminNavItems(page.props.auth));
 </script>

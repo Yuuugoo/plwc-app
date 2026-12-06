@@ -4,9 +4,14 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { adminNavItems } from '@/Support/adminNav';
 
 const showingNavigationDropdown = ref(false);
+const page = usePage();
+const navItems = computed(() => adminNavItems(page.props.auth));
+const flash = computed(() => page.props.flash ?? {});
 </script>
 
 <template>
@@ -14,7 +19,7 @@ const showingNavigationDropdown = ref(false);
 
         <SidebarNav/>
 
-        <div class="flex-1 flex flex-col sm:pl-64"> 
+        <div class="flex-1 flex flex-col min-w-0 sm:pl-64"> 
             <!-- Top Navbar -->
             <nav class="bg-white border-b border-gray-100 top-0 z-10"> <!-- Made navbar sticky -->
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -67,15 +72,28 @@ const showingNavigationDropdown = ref(false);
                 <!-- Responsive Navigation Menu -->
                 <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="sm:hidden">
                     <div class="pt-2 pb-3 space-y-1">
-                        <ResponsiveNavLink :href="route('dashboard')" :active="route().current('dashboard')">
-                            Dashboard
+                        <ResponsiveNavLink
+                            v-for="item in navItems"
+                            :key="item.route"
+                            :href="route(item.route)"
+                            :active="route().current(item.match ?? item.route)"
+                        >
+                            {{ item.label }}
+                            <span v-if="item.badge" class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ item.badge }}</span>
                         </ResponsiveNavLink>
+                    </div>
+                    <div class="border-t border-gray-200 pt-3 pb-3">
+                        <div class="px-4 pb-2 text-sm font-medium text-gray-800">{{ $page.props.auth.user.name }}</div>
+                        <ResponsiveNavLink :href="route('profile.edit')">Profile</ResponsiveNavLink>
+                        <ResponsiveNavLink :href="route('logout')" method="post" as="button">Log Out</ResponsiveNavLink>
                     </div>
                 </div>
             </nav>
 
             <!-- Page Content -->
-            <main class="flex-1 p-6 overflow-y-auto">
+            <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+                <div v-if="flash.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ flash.success }}</div>
+                <div v-if="flash.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ flash.error }}</div>
                 <slot />
             </main>
         </div>
