@@ -7,7 +7,7 @@
                 : 'bg-transparent hover:bg-white/80 hover:backdrop-blur-md'
         ]"
     >
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="w-full px-4 sm:px-6 lg:px-10">
             <div class="flex justify-between h-16">
                 <!-- Logo Section -->
                 <div class="flex items-center">
@@ -17,7 +17,7 @@
                     </Link>
                 </div>
 
-                <div class="hidden md:flex items-center space-x-7">
+                <div class="hidden md:flex flex-1 items-center justify-center space-x-7">
                     <Link
                         :href="route('home')"
                         :active="route().current('home')"
@@ -140,22 +140,14 @@
                     </Link>
 
                     <!-- Auth Buttons -->
-                    <div v-if="canLogin" class="flex items-center space-x-4">
-                        <Link
-                            v-if="$page.props.auth.user"
-                            :href="route('members.home')"
-                            class="btn-primary"
-                        >
-                            Members area
-                        </Link>
-                        <Link
-                            v-else
-                            :href="route('login')"
-                            class="btn-primary"
-                        >
-                            Member login
-                        </Link>
-                    </div>
+                </div>
+
+                <!-- Far right: account button (Dashboard / Members area / Member login) and language -->
+                <div class="hidden md:flex items-center gap-1">
+                    <Link :href="accountLink.href" class="btn-primary">
+                        <component :is="accountLink.icon" class="h-4 w-4" />
+                        {{ accountLink.label }}
+                    </Link>
                     <DropdownFlowbite />
                 </div>
 
@@ -299,20 +291,10 @@
                 >
                 {{ $t('navigation.gallery') }}
                 </NavLink>
-                <div v-if="canLogin" class="flex ml-2 texl-lg font-semibold items-center space-x-4">
-                    <Link
-                        v-if="$page.props.auth.user"
-                        :href="route('members.home')"
-                        class="btn-primary"
-                    >
-                        Members area
-                    </Link>
-                    <Link
-                        v-else
-                        :href="route('login')"
-                        class="btn-primary"
-                    >
-                        Member login
+                <div class="ml-2 flex items-center">
+                    <Link :href="accountLink.href" class="btn-primary">
+                        <component :is="accountLink.icon" class="h-4 w-4" />
+                        {{ accountLink.label }}
                     </Link>
                 </div>
                <DropdownFlowbite />
@@ -322,8 +304,9 @@
 </template>
 
 <script setup>
-import { Link } from '@inertiajs/vue3';
-import { onMounted, ref } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, ref } from 'vue';
+import { LayoutDashboard, LogIn, Users } from 'lucide-vue-next';
 import NavLink from '@/Components/NavLink.vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import DropdownFlowbite from './DropdownFlowbite.vue';
@@ -333,6 +316,16 @@ defineProps({
     canLogin: {
         type: Boolean,
     },
+});
+
+// Signed in: officers go to the admin dashboard, members to the members area.
+const page = usePage();
+const accountLink = computed(() => {
+    const auth = page.props.auth;
+    if (!auth?.user) return { label: 'Member login', href: route('login'), icon: LogIn };
+    return auth.can?.['access admin']
+        ? { label: 'Dashboard', href: route('dashboard'), icon: LayoutDashboard }
+        : { label: 'Members area', href: route('members.home'), icon: Users };
 });
 
 // State
@@ -406,8 +399,8 @@ onMounted(() => {
 }
 
 .btn-primary {
-    @apply px-4 py-2 rounded-lg hidden bg-indigo-600 text-white text-lg font-semibold hover:bg-indigo-700 
-    transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 
-    focus:ring-indigo-500
+    @apply inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2 text-base font-semibold text-white
+    shadow-md shadow-indigo-600/20 transition-colors duration-200 hover:bg-indigo-700
+    focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2
 }
 </style>
