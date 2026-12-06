@@ -20,18 +20,10 @@ use Inertia\Inertia;
 |
 */
 
+// Newcomers' names and photos are members-only, so the public home page no longer receives them.
 Route::get('/', function () {
-    $friends = NewFriend::all()->map(function ($friend) {
-        return [
-            'id' => $friend->id,
-            'name' => $friend->name,
-            'avatar' => $friend->friend_avatar ? asset('storage/' . $friend->friend_avatar) : null,
-        ];
-    });
-
     return Inertia::render('LandingPage', [
         'canLogin' => Route::has('login'),
-        'friends' => $friends,
     ]);
 })->name('home');
 
@@ -157,7 +149,8 @@ Route::get('/gallery', function () {
 
 
 Route::get('/gallery/{gallery}', [GalleryController::class, 'show'])->name('gallery.show');
-Route::get('/new-friends-all', [NewFriendController::class, 'show'])->name('new-friends.show');
+// Members only: newcomers' details (name, photo, grade level, introduction) are not public.
+Route::get('/new-friends-all', [NewFriendController::class, 'show'])->middleware('auth')->name('new-friends.show');
 
 Route::get('/settings', function () {
     return Inertia::render('Settings');

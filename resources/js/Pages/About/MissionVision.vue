@@ -2,7 +2,9 @@
 import { Head } from '@inertiajs/vue3';
 import LandingPageNav from '@/Components/LandingPageNav.vue';
 import Footer from '@/Components/Footer.vue';
-import { onMounted } from 'vue';
+import PageHero from '@/Components/PageHero.vue';
+import SectionHeading from '@/Components/SectionHeading.vue';
+import { vReveal } from '@/Directives/reveal';
 
 defineProps({
     canLogin: {
@@ -10,162 +12,97 @@ defineProps({
     },
 });
 
-// Optional: Add animation on scroll
-onMounted(() => {
-    const observerOptions = {
-        threshold: 0.1
-    };
+const icons = {
+    cap: 'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5',
+    globe: 'M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418',
+    sparkles: 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z',
+    flag: 'M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5',
+    sun: 'M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z',
+    book: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
+    church: 'M12 2v4m-2-2h4M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 016 0v5',
+};
 
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('show');
-            }
-        });
-    }, observerOptions);
-
-    document.querySelectorAll('.fade-in').forEach((el) => observer.observe(el));
-});
+// Every section uses the same heading + numbered-card layout, so the page stays consistent.
+const sections = [
+    {
+        id: 'mission',
+        eyebrow: 'Our Mission',
+        title: 'Reaching Campuses, Transforming the Nation',
+        // Mission statement as provided by the church
+        items: [
+            { icon: icons.cap, title: 'Evangelize the Universities', text: 'To evangelize the prestigious universities of the Philippines.' },
+            { icon: icons.globe, title: 'Transform the Nation', text: 'To transform the political, economic, educational, and cultural spheres of the Philippines through the gospel.' },
+        ],
+    },
+    {
+        id: 'vision',
+        eyebrow: 'Our Vision',
+        title: 'Raising Leaders for the Philippines and the Church',
+        // Vision statement as provided by the church
+        items: [
+            { icon: icons.sparkles, title: 'Secure Outstanding Talents', text: 'To secure outstanding talents through evangelism and scholarship ministries.' },
+            { icon: icons.flag, title: 'Nurture Future Leaders', text: 'To nurture these individuals into leaders of the Philippines and the church through discipleship training.' },
+        ],
+    },
+    {
+        id: 'values',
+        eyebrow: 'Our Core Values',
+        title: 'What We Stand For',
+        // Placeholder descriptions: replace with the church's own wording
+        items: [
+            { icon: icons.sun, title: 'God-Centered', text: "Share the message of Christ's love through worship, fellowship, and service." },
+            { icon: icons.book, title: 'Bible-Centered', text: 'Create a welcoming environment where people can grow together in faith.' },
+            { icon: icons.church, title: 'Church-Centered', text: 'Reach out to those in need through meaningful service and support.' },
+        ],
+    },
+];
 </script>
 
 <template>
     <Head title="Mission & Vision" />
-    <div class="flex flex-col min-h-screen">
+    <div class="flex min-h-screen flex-col overflow-x-hidden bg-white">
         <LandingPageNav :canLogin="canLogin" />
-        
-        <!-- Hero Section -->
-        <div class="min-h-screen bg-cloud-bg bg-no-repeat bg-cover">
-            <section class="relative flex justify-center items-center min-h-screen text-black" id="mission-vision-section">
-                <div class="px-4 mx-auto max-w-screen-xl text-center">
-                    <h1 class="mb-6 text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-none allura-font">
-                        Transforming Lives Through Christ
-                    </h1>
-                    <p class="mb-8 text-lg md:text-xl font-medium max-w-3xl mx-auto">
-                        Join us in our journey of faith, fellowship, and spiritual growth
-                    </p>
+
+        <main class="flex-grow">
+            <PageHero
+                id="mission-vision-section"
+                title="Transforming Lives Through Christ"
+                description="Join us in our journey of faith, fellowship, and spiritual growth"
+            />
+
+            <section
+                v-for="(section, s) in sections"
+                :id="section.id"
+                :key="section.id"
+                class="px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
+                :class="s % 2 === 1 ? 'bg-slate-50' : 'bg-white'"
+            >
+                <div class="mx-auto max-w-6xl">
+                    <SectionHeading v-reveal :eyebrow="section.eyebrow" :title="section.title" />
+
+                    <div
+                        class="mx-auto mt-12 grid gap-6"
+                        :class="section.items.length === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-5xl md:grid-cols-2'"
+                    >
+                        <article
+                            v-for="(item, i) in section.items"
+                            :key="item.title"
+                            v-reveal="i * 120"
+                            class="group relative overflow-hidden rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 transition hover:-translate-y-1 hover:shadow-xl sm:p-8"
+                            :class="{ 'sm:col-span-2 lg:col-span-1': section.items.length === 3 && i === 2 }"
+                        >
+                            <span class="absolute right-6 top-4 text-6xl font-extrabold text-slate-100" aria-hidden="true">0{{ i + 1 }}</span>
+                            <span class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-md shadow-indigo-600/30">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" /></svg>
+                            </span>
+                            <h3 class="relative mt-5 text-xl font-bold text-slate-900">{{ item.title }}</h3>
+                            <p class="relative mt-2 leading-relaxed text-slate-600 sm:text-lg">{{ item.text }}</p>
+                        </article>
+                    </div>
                 </div>
             </section>
-        </div>
-
-        <!-- Mission & Vision Sections -->
-        <div class="py-16 md:py-24 bg-white">
-            <div class="container mx-auto px-4">
-                <!-- Mission Section -->
-                <div class="max-w-4xl mx-auto mb-24 fade-in">
-                    <div class="text-center mb-16">
-                        <span class="text-blue-600 font-semibold tracking-wider uppercase">Our Mission</span>
-                        <h2 class="mt-4 text-3xl md:text-4xl font-bold text-gray-900">
-                            Empowering Faith, Building Community
-                        </h2>
-                        <div class="mt-4 h-1 w-24 bg-blue-600 mx-auto rounded-full"></div>
-                    </div>
-                    <div class="grid md:grid-cols-3 gap-8 text-center">
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">Spread God's Love</h3>
-                            <p class="text-gray-600">Share the message of Christ's love through worship, fellowship, and service.</p>
-                        </div>
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">Build Community</h3>
-                            <p class="text-gray-600">Create a welcoming environment where people can grow together in faith.</p>
-                        </div>
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">Serve Others</h3>
-                            <p class="text-gray-600">Reach out to those in need through meaningful service and support.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Vision Section -->
-                <div class="max-w-4xl mx-auto fade-in">
-                    <div class="text-center mb-16">
-                        <span class="text-blue-600 font-semibold tracking-wider uppercase">Our Vision</span>
-                        <h2 class="mt-4 text-3xl md:text-4xl font-bold text-gray-900">
-                            Looking Towards Tomorrow
-                        </h2>
-                        <div class="mt-4 h-1 w-24 bg-blue-600 mx-auto rounded-full"></div>
-                    </div>
-                    <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-8 md:p-12 text-white text-center">
-                        <p class="text-xl md:text-2xl font-medium leading-relaxed">
-                            "To be a beacon of hope and transformation, nurturing disciples who impact their communities through Christ's love, building a world where faith, love, and service create lasting positive change."
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Core Values Section -->
-        <div class="py-16 md:py-24 bg-gray-50">
-            <div class="container mx-auto px-4">
-                <div class="max-w-4xl mx-auto fade-in">
-                    <div class="text-center mb-16">
-                        <span class="text-blue-600 font-semibold tracking-wider uppercase">Our Core Values</span>
-                        <h2 class="mt-4 text-3xl md:text-4xl font-bold text-gray-900">
-                            What We Stand For
-                        </h2>
-                        <div class="mt-4 h-1 w-24 bg-blue-600 mx-auto rounded-full"></div>
-                    </div>
-                    <div class="grid md:grid-cols-3 gap-8 text-center">
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">God-Centered</h3>
-                            <p class="text-gray-600">Share the message of Christ's love through worship, fellowship, and service.</p>
-                        </div>
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">Bible-Centered</h3>
-                            <p class="text-gray-600">Create a welcoming environment where people can grow together in faith.</p>
-                        </div>
-                        <div class="p-6 rounded-lg bg-gray-50 hover:shadow-xl transition-all duration-300">
-                            <div class="w-12 h-12 mx-auto mb-4 text-blue-600">
-                                <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z" />
-                                </svg>
-                            </div>
-                            <h3 class="text-xl font-semibold mb-2">Church-Centered</h3>
-                            <p class="text-gray-600">Reach out to those in need through meaningful service and support.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </main>
 
         <Footer />
     </div>
 </template>
-
-<style scoped>
-.fade-in {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: all 0.6s ease-out;
-}
-
-.fade-in.show {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-</style>

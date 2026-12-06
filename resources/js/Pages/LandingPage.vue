@@ -1,102 +1,16 @@
 <script setup>
-import { ref, onMounted, computed, onUnmounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import LandingPageNav from '@/Components/LandingPageNav.vue';
 import Footer from '@/Components/Footer.vue';
 import FriendsCard from '@/Components/FriendsCard.vue';
 import LandingEvents from '@/Components/LandingEvents.vue';
-import { useParallax, useScroll } from '@vueuse/core';
 import TimeSched from '@/Components/TimeSched.vue';
+import { vReveal } from '@/Directives/reveal';
 
-const container = ref(null);
-const timeSchedContainer = ref(null);
-const eventsContainer = ref(null);
-const { tilt: cardTilt, roll: cardRoll } = useParallax(container);
-const { tilt: schedTilt, roll: schedRoll } = useParallax(timeSchedContainer);
-const { tilt: eventsTilt, roll: eventsRoll } = useParallax(eventsContainer);
-const scaleConstant = 10;
-
-const props = defineProps({
+defineProps({
     canLogin: Boolean,
-    friends: {
-        type: Array,
-        required: true
-    },
 });
-
-const isVisibleCard = ref(false);
-const isVisibleTimeSched = ref(false);
-const isVisibleEvents = ref(false);
-const cardRef = ref(null);
-const timeSchedRef = ref(null);
-const eventsRef = ref(null);
-const sections = ref([]);
-const currentSectionIndex = ref(0);
-// Initialize isLargeScreen with null for SSR
-const isLargeScreen = ref(null);
-
-const isCurrentSection = computed(() => (index) => index === currentSectionIndex.value);
-const isNextSection = computed(() => (index) => index === currentSectionIndex.value + 1);
-
-// Client-side only code
-if (typeof window !== 'undefined') {
-    const { y: scrollY } = useScroll(window);
-    
-    const updateCurrentSection = () => {
-        const scrollPosition = scrollY.value + window.innerHeight / 2;
-        for (let i = 0; i < sections.value.length; i++) {
-            const section = sections.value[i];
-            if (scrollPosition >= section.offsetTop && scrollPosition < section.offsetTop + section.offsetHeight) {
-                currentSectionIndex.value = i;
-                break;
-            }
-        }
-    };
-
-    const handleResize = () => {
-        isLargeScreen.value = window.innerWidth >= 1024;
-    };
-
-    onMounted(() => {
-        // Set initial value
-        isLargeScreen.value = window.innerWidth >= 1024;
-
-        window.addEventListener('resize', handleResize);
-        window.addEventListener('scroll', updateCurrentSection);
-        
-        sections.value = document.querySelectorAll('section');
-        updateCurrentSection();
-
-        const createObserver = (elementRef, visibilityRef) => {
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    visibilityRef.value = entry.isIntersecting;
-                });
-            });
-            
-            if (elementRef.value) {
-                observer.observe(elementRef.value);
-            }
-            
-            return observer;
-        };
-
-        const cardObserver = createObserver(cardRef, isVisibleCard);
-        const timeSchedObserver = createObserver(timeSchedRef, isVisibleTimeSched);
-        const eventsObserver = createObserver(eventsRef, isVisibleEvents);
-
-        // Clean up on component unmount
-        onUnmounted(() => {
-            window.removeEventListener('resize', handleResize);
-            window.removeEventListener('scroll', updateCurrentSection);
-            cardObserver.disconnect();
-            timeSchedObserver.disconnect();
-            eventsObserver.disconnect();
-        });
-    });
-}
 </script>
-
 
 <template>
     <Head>
@@ -107,136 +21,77 @@ if (typeof window !== 'undefined') {
             head-key="description"
         />
     </Head>
-    <div class="flex-grow flex-col overflow-hidden">
+
+    <div class="flex min-h-screen flex-col overflow-x-hidden bg-white">
         <LandingPageNav :canLogin="canLogin" />
-        <main class="bg-cloud-bg bg-no-repeat bg-cover">
-            <section 
-            class="relative flex justify-center items-center min-h-[calc(87vh-4rem)] lg:min-h-screen transition-all duration-500"
-            :class="{ 'scale-100 opacity-100': isCurrentSection(0), 'scale-95 opacity-70': !isCurrentSection(0) }"
-            >
-            <div class="px-6 max-w-screen-2xl text-center py-16 md:mt-48 md:mb-36">
-                <h1 class="mb-3 sm:mb-4 text-5xl sm:text-4xl md:text-6xl lg:text-9xl font-semibold tracking-tight leading-none text-gray-900 allura-font">
-                {{ $t('landing.title') }}
-                </h1>
-                <h1 class="mb-4 sm:mb-6 text-4xl sm:text-3xl md:text-5xl lg:text-9xl font-semibold tracking-tight leading-none text-gray-750 allura-font">
-                {{ $t('landing.subtitle') }}
-                </h1>
-                <p class="text-lg sm:text-base md:text-xl lg:text-2xl font-medium text-gray-650">
-                {{ $t('landing.quote') }}<br class="sm:hidden">
-                "{{ $t('landing.quote_continued') }}"<br>
-                {{ $t('landing.verse') }}
-                </p>
-            </div>
-            <div 
-                v-if="isNextSection(1)" 
-                class="absolute bottom-4 sm:bottom-20 left-1/2 transform -translate-x-1/2 animate-bounce"
-            >
-                <svg 
-                class="w-4 h-4 sm:w-6 sm:h-6 text-gray-700" 
-                fill="none" 
-                stroke-linecap="round" 
-                stroke-linejoin="round" 
-                stroke-width="2" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor"
-                >
-                <path d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-                </svg>
-            </div>
+
+        <main class="flex-grow">
+            <!-- HERO -->
+            <section class="relative isolate flex min-h-[100svh] items-center justify-center bg-cloud-bg bg-cover bg-center bg-no-repeat">
+                <!-- soft fade into the next section -->
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-white"></div>
+
+                <div class="mx-auto max-w-5xl px-6 pb-24 pt-32 text-center sm:pt-36">
+                    <h1 class="text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-slate-900 min-[400px]:text-5xl sm:text-6xl lg:text-8xl">
+                        {{ $t('landing.title') }}
+                    </h1>
+                    <p class="mt-3 bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-500 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl lg:text-6xl">
+                        {{ $t('landing.subtitle') }}
+                    </p>
+
+                    <figure class="mx-auto mt-10 max-w-2xl rounded-2xl border border-white/70 bg-white/55 px-6 py-5 shadow-lg shadow-sky-900/5 backdrop-blur-md sm:px-10">
+                        <blockquote class="text-lg font-medium leading-relaxed text-slate-700 sm:text-xl">
+                            {{ $t('landing.quote') }}
+                            <span class="block sm:inline">&ldquo;{{ $t('landing.quote_continued') }}&rdquo;</span>
+                        </blockquote>
+                        <figcaption class="mt-2 text-sm font-semibold uppercase tracking-widest text-indigo-600">
+                            {{ $t('landing.verse') }}
+                        </figcaption>
+                    </figure>
+
+                    <div class="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+                        <a href="#visit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:w-auto">
+                            {{ $t('landing.hero.cta_visit') }}
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                        </a>
+                        <a href="#events" class="inline-flex w-full items-center justify-center rounded-xl border border-slate-900/10 bg-white/80 px-6 py-3 text-base font-semibold text-slate-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:w-auto">
+                            {{ $t('landing.hero.cta_events') }}
+                        </a>
+                    </div>
+                </div>
+
+                <a href="#visit" class="absolute bottom-8 left-1/2 hidden -translate-x-1/2 text-slate-500 transition hover:text-indigo-600 sm:block" aria-label="Scroll to next section">
+                    <svg class="h-6 w-6 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
+                </a>
+            </section>
+
+            <!-- SERVICE SCHEDULE + NEWCOMERS -->
+            <section id="visit" class="scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+                <div class="mx-auto max-w-7xl">
+                    <div v-reveal class="mx-auto mb-12 max-w-2xl text-center">
+                        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">{{ $t('landing.sched.eyebrow') }}</p>
+                        <h2 class="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{{ $t('landing.sched.heading') }}</h2>
+                    </div>
+
+                    <div class="grid gap-8 lg:grid-cols-3">
+                        <div v-reveal class="lg:col-span-2">
+                            <TimeSched id="time-sched-section" />
+                        </div>
+                        <div v-reveal="150">
+                            <FriendsCard />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- EVENTS -->
+            <section id="events" class="scroll-mt-24 bg-slate-50 px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+                <div v-reveal class="mx-auto max-w-7xl">
+                    <LandingEvents />
+                </div>
             </section>
         </main>
 
-        <div>
-            <section class="relative flex flex-col sm:flex-row md:flex-row justify-between items-center px-4 md:px-10 lg:py-24 lg:mb-10 transition-all duration-500"
-                     :class="{ 'scale-100 opacity-100': isCurrentSection(1), 'scale-95 opacity-70': !isCurrentSection(1) }">
-                <div class="md:w-1/2 mb-8 md:mb-0">
-                    <div
-                        ref="timeSchedContainer"
-                        class="transition-transform duration-200 ease-out"
-                        :style="{
-                            transform: `perspective(5000px) rotateX(${schedRoll * scaleConstant}deg) rotateY(${schedTilt * scaleConstant}deg)`,
-                        }"
-                    >
-                        <div
-                            ref="timeSchedRef"
-                            class="transition-all duration-1000 ease-out shadow-lg rounded-lg overflow-hidden"
-                            :class="{
-                                'lg:translate-x-20 translate-x-0 opacity-100': isVisibleTimeSched,
-                                'lg:-translate-x-0 -translate-x-full opacity-0': !isVisibleTimeSched
-                            }"
-                        >
-                            <TimeSched id="time-sched-section" />
-                        </div>
-                    </div>
-                </div>
-                <div class="w-full">
-                    <div class="w-full md:w-72 mx-auto md:ml-auto">
-                        <div
-                            ref="container"
-                            class="transition-transform duration-200 ease-out w-full"
-                            :style="{
-                                transform: `perspective(2000px) rotateX(${cardRoll * scaleConstant}deg) rotateY(${cardTilt * scaleConstant}deg)`,
-                            }"
-                        >
-                            <div
-                                ref="cardRef"
-                                class="transition-all duration-1000 ease-out shadow-lg rounded-lg overflow-hidden"
-                                :class="{ 'translate-x-0 opacity-100': isVisibleCard, 'translate-x-full opacity-0': !isVisibleCard }"
-                            >
-                                <FriendsCard :friends="friends" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div v-if="isNextSection(2)" class="absolute bottom-0 left-1/2 transform -translate-x-1/2 animate-bounce">
-                    <svg class="w-6 h-6 text-gray-700" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" stroke="currentColor">
-                        <path d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-                    </svg>
-                </div>
-            </section>
-
-            
-            <section class="relative min-h-screen py-16 px-4 transition-all duration-500"
-                :class="{ 'scale-100 opacity-100': isCurrentSection(2), 'scale-95 opacity-70': !isCurrentSection(2) }">
-                <div
-                    ref="eventsContainer"
-                    class="max-w-7xl mx-auto"
-                    :class="{ 'transition-transform duration-200 ease-out': isLargeScreen }"
-                    :style="isLargeScreen 
-                        ? {
-                            transform: `perspective(5000px) rotateX(${eventsRoll * scaleConstant}deg) rotateY(${eventsTilt * scaleConstant}deg)`
-                        }
-                        : {}"
-                >
-                    <div
-                        ref="eventsRef"
-                        class="transition-all duration-1000 ease-out"
-                        :class="{ 'translate-y-0 opacity-100': isVisibleEvents, 'translate-y-20 opacity-0': !isVisibleEvents }"
-                    >
-                        <LandingEvents />
-                    </div>
-                </div>
-            </section>
-            
-            <Footer />
-        </div>
+        <Footer />
     </div>
 </template>
-
-<style scoped>
-
-.animate-bounce {
-    animation: bounce 1s infinite;
-}
-
-@keyframes bounce {
-    0%, 100% {
-        transform: translateY(-25%);
-        animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
-    }
-    50% {
-        transform: translateY(0);
-        animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
-    }
-}
-</style>
