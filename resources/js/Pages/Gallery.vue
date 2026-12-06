@@ -31,29 +31,8 @@ const currentImageIndex = ref(0)
 // Photos that failed to load (e.g. file missing from storage) show a placeholder instead
 const failedImages = reactive(new Set())
 
-// Cache for image url parsing
-const imageUrlsCache = new Map()
 
 // Optimize image URL parsing
-function parseImageUrls(imageUrlString) {
-  if (!imageUrlString) return []
-  try {
-    const cached = imageUrlsCache.get(imageUrlString)
-    if (cached) return cached
-
-    // Keep your original logic, but safer
-    const match = imageUrlString.match(/(?<=\/storage\/)(.*)/)
-    if (!match || !match[0]) return []
-
-    const jsonPart = match[0]
-    const result = JSON.parse(jsonPart.replace(/\\/g, ''))
-    imageUrlsCache.set(imageUrlString, result)
-    return result
-  } catch (e) {
-    console.error('Error parsing image_url:', e)
-    return []
-  }
-}
 
 // Memoize event processing
 const processedEvents = computed(() => {
@@ -62,7 +41,7 @@ const processedEvents = computed(() => {
     return {
       ...event,
       year: !isNaN(date.getTime()) ? date.getFullYear().toString() : null,
-      processedImages: parseImageUrls(event.image_url),
+      processedImages: event.images ?? [],
     }
   })
 })
@@ -99,7 +78,7 @@ const filteredEvents = computed(() => {
 
 // Display images helpers
 const getDisplayImages = (event) => {
-  return event.processedImages.slice(0, 4).map((src) => `/storage/${src}`)
+  return event.processedImages.slice(0, 4)
 }
 
 const getAdditionalImagesCount = (event) => {
@@ -325,16 +304,16 @@ onUnmounted(() => {
           <div class="overflow-y-auto p-5 sm:p-6">
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               <button
-                v-for="(image, index) in parseImageUrls(selectedEvent?.image_url)"
+                v-for="(image, index) in selectedEvent?.processedImages ?? []"
                 :key="index"
                 type="button"
                 class="group relative aspect-square overflow-hidden rounded-xl bg-slate-100"
                 @click="openImageViewer(selectedEvent, index)"
               >
                 <img
-                  v-if="!failedImages.has(`/storage/${image}`)"
-                  @error="failedImages.add(`/storage/${image}`)"
-                  :src="`/storage/${image}`"
+                  v-if="!failedImages.has(image)"
+                  @error="failedImages.add(image)"
+                  :src="image"
                   :alt="'Image from ' + selectedEvent?.event_name"
                   loading="lazy"
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -364,13 +343,13 @@ onUnmounted(() => {
       </button>
 
       <img
-        :src="`/storage/${parseImageUrls(selectedEvent?.image_url)[currentImageIndex]}`"
+        :src="selectedEvent?.processedImages?.[currentImageIndex]"
         :alt="selectedEvent?.event_name"
         class="max-h-[85vh] max-w-[calc(100%-7rem)] rounded-lg object-contain sm:max-w-[calc(100%-10rem)]"
       />
 
       <div class="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white">
-        {{ currentImageIndex + 1 }} / {{ parseImageUrls(selectedEvent?.image_url).length }}
+        {{ currentImageIndex + 1 }} / {{ selectedEvent?.processedImages?.length ?? 0 }}
       </div>
     </div>
 
