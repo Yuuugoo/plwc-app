@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Images;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,19 @@ class Event extends Model
 {
     use HasFactory;
 
+    public const IMAGE_DIRECTORY = 'event_covers';
+
     protected $fillable = ['title', 'description', 'location', 'starts_at', 'ends_at', 'is_public'];
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (Event $event) => $event->image && Images::delete([$event->image]));
+    }
+
+    public function scopePublic(Builder $query): void
+    {
+        $query->where('is_public', true);
+    }
 
     protected $casts = [
         'starts_at' => 'datetime',
@@ -38,6 +51,8 @@ class Event extends Model
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),
             'is_public' => $this->is_public,
+            'image' => Images::url($this->image),
+            'thumb' => Images::thumbUrl($this->image),
         ];
     }
 }

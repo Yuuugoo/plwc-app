@@ -5,12 +5,14 @@ use App\Http\Controllers\Admin\BudgetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\HistoryController;
 use App\Http\Controllers\Admin\MeetingMinuteController;
 use App\Http\Controllers\Admin\NewcomerController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorshipServiceController;
 use App\Http\Controllers\Members\MembersController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicSiteController;
 use App\Models\Gallery;
 use App\Support\Access;
 use Illuminate\Foundation\Application;
@@ -29,17 +31,8 @@ use Inertia\Inertia;
 */
 
 // Newcomers' names and photos are members-only, so the public home page no longer receives them.
-Route::get('/', function () {
-    return Inertia::render('LandingPage', [
-        'canLogin' => Route::has('login'),
-    ]);
-})->name('home');
-
-Route::get('/events', function () {
-    return Inertia::render('Event',[
-        'canLogin' => Route::has('login'),
-    ]);
-})->name('event');
+Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+Route::get('/events', [PublicSiteController::class, 'events'])->name('event');
 
 
 Route::prefix('about')->group(function () {
@@ -55,11 +48,7 @@ Route::prefix('about')->group(function () {
         ]);
     })->name('about.mission-vision');
 
-    Route::get('/history', function () {
-        return Inertia::render('About/History', [
-            'canLogin' => Route::has('login'),
-        ]);
-    })->name('about.history');
+    Route::get('/history', [PublicSiteController::class, 'history'])->name('about.history');
 
     // Route::get('/{page}', function ($page) {
     //     return Inertia::render('About2', [
@@ -147,6 +136,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
         Route::resource('gallery', GalleryController::class)->except('show');
     });
 
+    // Public "Our history" page: intro, timeline and photo gallery.
+    Route::middleware('permission:' . Access::MANAGE_CONTENT)->prefix('history')->name('history.')->group(function () {
+        Route::get('/', [HistoryController::class, 'edit'])->name('edit');
+        Route::put('/intro', [HistoryController::class, 'updateIntro'])->name('intro');
+        Route::put('/timeline', [HistoryController::class, 'updateTimeline'])->name('timeline');
+        Route::post('/groups', [HistoryController::class, 'storeGroup'])->name('groups.store');
+        Route::put('/groups/{group}', [HistoryController::class, 'updateGroup'])->name('groups.update');
+        Route::delete('/groups/{group}', [HistoryController::class, 'destroyGroup'])->name('groups.destroy');
+        Route::post('/groups/{group}/move', [HistoryController::class, 'moveGroup'])->name('groups.move');
+        Route::post('/groups/{group}/photos', [HistoryController::class, 'storePhotos'])->name('photos.store');
+        Route::put('/photos/{photo}', [HistoryController::class, 'updatePhoto'])->name('photos.update');
+        Route::post('/photos/{photo}/move', [HistoryController::class, 'movePhoto'])->name('photos.move');
+        Route::delete('/photos/{photo}', [HistoryController::class, 'destroyPhoto'])->name('photos.destroy');
+    });
+
     Route::middleware('permission:' . Access::MANAGE_NEWCOMERS)->group(function () {
         Route::resource('newcomers', NewcomerController::class)->except('show');
     });
@@ -196,6 +200,7 @@ Route::get('/gallery', function () {
             'event_name' => $event->event_name,
             'event_description' => $event->event_description,
             'images' => $event->imageUrls(),
+            'thumbs' => $event->thumbUrls(),
             'event_type' => $event->event_type,
             'created_at' => $event->created_at->format('Y-m-d H:i:s'),
         ];

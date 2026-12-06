@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewFriend;
+use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,7 +49,7 @@ class NewcomerController extends Controller
         $data = $request->validate($this->rules());
 
         if ($request->hasFile('avatar')) {
-            $data['friend_avatar'] = $request->file('avatar')->store(NewFriend::AVATAR_DIRECTORY, 'public');
+            $data['friend_avatar'] = Images::store($request->file('avatar'), NewFriend::AVATAR_DIRECTORY, 800, thumbnail: false);
         }
 
         NewFriend::create([
@@ -81,7 +82,7 @@ class NewcomerController extends Controller
         $avatar = $oldAvatar;
 
         if ($request->hasFile('avatar')) {
-            $avatar = $request->file('avatar')->store(NewFriend::AVATAR_DIRECTORY, 'public');
+            $avatar = Images::store($request->file('avatar'), NewFriend::AVATAR_DIRECTORY, 800, thumbnail: false);
         } elseif ($request->boolean('remove_avatar')) {
             $avatar = null;
         }

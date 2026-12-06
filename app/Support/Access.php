@@ -64,6 +64,7 @@ final class Access
             self::SECRETARY => [...$officer,
                 self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
                 self::MANAGE_GALLERY, self::MANAGE_NEWCOMERS, self::WRITE_NOTES,
+                self::MANAGE_CONTENT,
             ],
             self::TREASURER => [...$officer, self::EDIT_BUDGET],
             self::MEMBER => [self::ACCESS_MEMBERS],

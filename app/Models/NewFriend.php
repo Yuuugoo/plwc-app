@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Images;
 use Illuminate\Support\Facades\Storage;
 
 class NewFriend extends Model
@@ -38,7 +39,7 @@ class NewFriend extends Model
     public static function deleteAvatarFile(?string $path): void
     {
         if ($path && str_starts_with($path, self::AVATAR_DIRECTORY.'/')) {
-            Storage::disk('public')->delete($path);
+            Images::delete([$path]);
         }
     }
 

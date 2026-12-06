@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Gallery;
+use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class GalleryController extends Controller
                 'name' => $album->event_name,
                 'type' => $album->event_type,
                 'description' => $album->event_description,
-                'cover_url' => $album->imageUrls()[0] ?? null,
+                'cover_url' => $album->thumbUrls()[0] ?? null,
                 'image_count' => count($album->imagePaths()),
                 'created_at' => $album->created_at?->toDateString(),
             ]);
@@ -87,7 +88,7 @@ class GalleryController extends Controller
                 'images' => array_map(
                     fn ($path, $url) => ['path' => $path, 'url' => $url],
                     $gallery->imagePaths(),
-                    $gallery->imageUrls(),
+                    $gallery->thumbUrls(),
                 ),
             ],
             ...$this->formOptions(),
@@ -144,7 +145,7 @@ class GalleryController extends Controller
     private function storeUploads(Request $request): array
     {
         return collect($request->file('images', []))
-            ->map(fn ($file) => $file->store(Gallery::IMAGE_DIRECTORY, 'public'))
+            ->map(fn ($file) => Images::store($file, Gallery::IMAGE_DIRECTORY))
             ->all();
     }
 
