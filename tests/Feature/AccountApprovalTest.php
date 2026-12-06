@@ -58,8 +58,8 @@ class AccountApprovalTest extends TestCase
         $member = $this->userWithRole(Access::MEMBER);
 
         $this->actingAs($member)->get(route('admin.users.index'))->assertForbidden();
-        $this->actingAs($member)->get(route('gallery.index'))->assertForbidden();
-        $this->actingAs($member)->get(route('new-friends'))->assertForbidden();
+        $this->actingAs($member)->get(route('admin.gallery.index'))->assertForbidden();
+        $this->actingAs($member)->get(route('admin.newcomers.index'))->assertForbidden();
     }
 
     public function test_user_without_role_cannot_delete_gallery_items(): void
@@ -72,7 +72,7 @@ class AccountApprovalTest extends TestCase
             'event_type' => 'Retreat',
         ]);
 
-        $this->actingAs($user)->delete(route('gallery.destroy', $gallery))->assertForbidden();
+        $this->actingAs($user)->delete(route('admin.gallery.destroy', $gallery))->assertForbidden();
         $this->assertModelExists($gallery);
     }
 
@@ -89,7 +89,7 @@ class AccountApprovalTest extends TestCase
         $this->assertSame($president->id, $pending->approved_by);
         $this->assertTrue($pending->hasRole(Access::MEMBER));
 
-        $this->actingAs($president)->get(route('gallery.index'))->assertForbidden();
+        $this->actingAs($president)->get(route('admin.gallery.index'))->assertForbidden();
     }
 
     public function test_only_super_admin_can_change_roles(): void

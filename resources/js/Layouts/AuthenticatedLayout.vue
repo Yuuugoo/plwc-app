@@ -1,101 +1,134 @@
 <script setup>
-import SidebarNav from '@/Components/SidebarNav.vue';
-import Dropdown from '@/Components/Dropdown.vue';
-import DropdownLink from '@/Components/DropdownLink.vue';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import { computed, ref } from 'vue';
-import { usePage } from '@inertiajs/vue3';
-import { adminNavItems } from '@/Support/adminNav';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { ChevronRight, ExternalLink, LogOut, Menu, UserRound } from 'lucide-vue-next';
+import { Avatar } from '@/Components/ui/avatar';
+import { Button } from '@/Components/ui/button';
+import { ConfirmDialog } from '@/Components/ui/alert-dialog';
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+    DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
+import { Toaster, toast } from '@/Components/ui/sonner';
+import AdminSidebar from '@/Components/Admin/AdminSidebar.vue';
+import 'vue-sonner/style.css';
 
-const showingNavigationDropdown = ref(false);
+const props = defineProps({
+    /** Page heading shown above the content. */
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
+    /** [{ label, href? }] shown above the title. */
+    breadcrumbs: { type: Array, default: () => [] },
+});
+
 const page = usePage();
-const navItems = computed(() => adminNavItems(page.props.auth));
-const flash = computed(() => page.props.flash ?? {});
+const user = computed(() => page.props.auth.user);
+const roleLabel = computed(() => (user.value?.roles ?? [])
+    .map((r) => r.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+    .join(', ') || 'Member');
+
+const mobileOpen = ref(false);
+const stopListening = router.on('navigate', () => (mobileOpen.value = false));
+onBeforeUnmount(stopListening);
+
+// Server flash messages become toasts. The first one is shown after mount,
+// once <Toaster> is listening; later ones arrive when props change in place.
+const showFlash = (flash) => {
+    if (flash?.success) toast.success(flash.success);
+    if (flash?.error) toast.error(flash.error);
+};
+onMounted(() => setTimeout(() => showFlash(page.props.flash)));
+watch(() => page.props.flash, showFlash, { deep: true });
+
+const logout = () => router.post(route('logout'));
 </script>
 
 <template>
-    <div class="flex min-h-screen bg-gray-100">
+    <Head v-if="title" :title="title" />
 
-        <SidebarNav/>
+    <div class="min-h-screen bg-slate-50">
+        <!-- Desktop sidebar -->
+        <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+            <AdminSidebar />
+        </aside>
 
-        <div class="flex-1 flex flex-col min-w-0 sm:pl-64"> 
-            <!-- Top Navbar -->
-            <nav class="bg-white border-b border-gray-100 top-0 z-10"> <!-- Made navbar sticky -->
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="flex justify-between h-16">
-                        <div class="flex"></div>
+        <!-- Mobile sidebar -->
+        <Sheet v-model:open="mobileOpen">
+            <SheetContent side="left" class="border-sidebar-accent bg-sidebar p-0 text-sidebar-foreground">
+                <SheetTitle class="sr-only">Navigation</SheetTitle>
+                <SheetDescription class="sr-only">Admin site navigation</SheetDescription>
+                <AdminSidebar />
+            </SheetContent>
+        </Sheet>
 
-                        <div class="hidden sm:flex sm:items-center sm:ml-6">
-                            <!-- Settings Dropdown -->
-                            <div class="ml-3 relative">
-                                <Dropdown align="right" width="48">
-                                    <template #trigger>
-                                        <span class="inline-flex rounded-md">
-                                            <button
-                                                type="button"
-                                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150"
-                                            >
-                                                {{ $page.props.auth.user.name }}
-                                                <svg class="ml-2 -mr-0.5 h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    </template>
+        <div class="flex min-h-screen min-w-0 flex-col lg:pl-64">
+            <!-- Top bar -->
+            <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6">
+                <Button variant="ghost" size="icon" class="-ml-1 lg:hidden" aria-label="Open navigation" @click="mobileOpen = true">
+                    <Menu class="!size-5" />
+                </Button>
+                <Link :href="route('dashboard')" class="flex items-center gap-2 lg:hidden">
+                    <img src="/images/plwc-logo.png" alt="PLWC" class="h-8 w-auto" />
+                </Link>
 
-                                    <template #content>
-                                        <DropdownLink :href="route('profile.edit')"> Profile </DropdownLink>
-                                        <DropdownLink :href="route('logout')" method="post" as="button">
-                                            Log Out
-                                        </DropdownLink>
-                                    </template>
-                                </Dropdown>
-                            </div>
-                        </div>
+                <div class="ml-auto flex items-center gap-2">
+                    <Button as="a" :href="route('home')" variant="ghost" size="sm" class="hidden text-muted-foreground sm:inline-flex">
+                        <ExternalLink /> View website
+                    </Button>
 
-                        <!-- Hamburger -->
-                        <div class="-mr-2 flex items-center sm:hidden">
-                            <button
-                                @click="showingNavigationDropdown = !showingNavigationDropdown"
-                                class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out"
-                            >
-                                <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path :class="{ hidden: showingNavigationDropdown, 'inline-flex': !showingNavigationDropdown }" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                                    <path :class="{ hidden: !showingNavigationDropdown, 'inline-flex': showingNavigationDropdown }" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <button type="button" class="flex items-center gap-2 rounded-full p-0.5 pr-2 transition hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
+                                <Avatar :name="user.name" class="h-9 w-9" />
+                                <span class="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block">{{ user.name }}</span>
                             </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent class="w-60">
+                            <DropdownMenuLabel class="px-2.5 py-2">
+                                <p class="truncate text-sm font-semibold text-foreground">{{ user.name }}</p>
+                                <p class="truncate text-xs font-normal text-muted-foreground">{{ user.email }}</p>
+                                <p class="mt-1 text-xs font-medium text-primary">{{ roleLabel }}</p>
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator class="my-1" />
+                            <DropdownMenuItem as-child>
+                                <Link :href="route('profile.edit')"><UserRound /> My profile</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem as-child class="sm:hidden">
+                                <a :href="route('home')"><ExternalLink /> View website</a>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator class="my-1" />
+                            <DropdownMenuItem destructive @select="logout"><LogOut /> Log out</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            </header>
+
+            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <div class="mx-auto w-full max-w-6xl">
+                    <div v-if="title || $slots.actions" class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div class="min-w-0">
+                            <nav v-if="breadcrumbs.length" aria-label="Breadcrumb" class="mb-1.5 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+                                <template v-for="(crumb, i) in breadcrumbs" :key="i">
+                                    <Link v-if="crumb.href" :href="crumb.href" class="transition hover:text-foreground">{{ crumb.label }}</Link>
+                                    <span v-else class="text-foreground">{{ crumb.label }}</span>
+                                    <ChevronRight v-if="i < breadcrumbs.length - 1" class="h-3.5 w-3.5" />
+                                </template>
+                            </nav>
+                            <h1 v-if="title" class="text-2xl font-bold tracking-tight text-foreground">{{ title }}</h1>
+                            <p v-if="description" class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
+                        </div>
+                        <div v-if="$slots.actions" class="flex shrink-0 flex-wrap gap-2">
+                            <slot name="actions" />
                         </div>
                     </div>
-                </div>
 
-                <!-- Responsive Navigation Menu -->
-                <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="sm:hidden">
-                    <div class="pt-2 pb-3 space-y-1">
-                        <ResponsiveNavLink
-                            v-for="item in navItems"
-                            :key="item.route"
-                            :href="route(item.route)"
-                            :active="route().current(item.match ?? item.route)"
-                        >
-                            {{ item.label }}
-                            <span v-if="item.badge" class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ item.badge }}</span>
-                        </ResponsiveNavLink>
-                    </div>
-                    <div class="border-t border-gray-200 pt-3 pb-3">
-                        <div class="px-4 pb-2 text-sm font-medium text-gray-800">{{ $page.props.auth.user.name }}</div>
-                        <ResponsiveNavLink :href="route('profile.edit')">Profile</ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('logout')" method="post" as="button">Log Out</ResponsiveNavLink>
-                    </div>
+                    <slot />
                 </div>
-            </nav>
-
-            <!-- Page Content -->
-            <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
-                <div v-if="flash.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ flash.success }}</div>
-                <div v-if="flash.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ flash.error }}</div>
-                <slot />
             </main>
         </div>
+
+        <ConfirmDialog />
+        <Toaster position="top-right" rich-colors close-button />
     </div>
 </template>

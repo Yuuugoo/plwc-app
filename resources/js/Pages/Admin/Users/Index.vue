@@ -1,8 +1,20 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Check, EllipsisVertical, Loader2, Search, ShieldCheck, Trash2, UserPlus, UserRoundX, Users } from 'lucide-vue-next';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import FormField from '@/Components/Admin/FormField.vue';
+import Pagination from '@/Components/Admin/Pagination.vue';
+import { Avatar } from '@/Components/ui/avatar';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card } from '@/Components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/Components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
+import { Input } from '@/Components/ui/input';
+import { NativeSelect } from '@/Components/ui/native-select';
+import { confirm } from '@/Components/ui/alert-dialog';
+import { cn } from '@/lib/utils';
 
 const props = defineProps({
     users: Object,
@@ -12,9 +24,8 @@ const props = defineProps({
 });
 
 const page = usePage();
-const can = computed(() => page.props.auth.can ?? {});
 const me = computed(() => page.props.auth.user);
-const canManageUsers = computed(() => !!can.value['manage users']);
+const canManageUsers = computed(() => !!page.props.auth.can?.['manage users']);
 
 const tabs = [
     { key: 'pending', label: 'Requests' },
@@ -25,51 +36,63 @@ const tabs = [
 const tabCount = (key) => key === 'all'
     ? Object.values(props.counts ?? {}).reduce((a, b) => a + Number(b), 0)
     : Number(props.counts?.[key] ?? 0);
-
 const roleLabel = (name) => props.roles.find((r) => r.name === name)?.label ?? name;
+const statusVariant = { pending: 'warning', approved: 'success', rejected: 'destructive' };
 
 // Search (debounced)
 const search = ref(props.filters.search ?? '');
-let searchTimer;
+let timer;
 watch(search, (value) => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-        router.get(route('admin.users.index'), { status: props.filters.status, search: value || undefined }, { preserveState: true, replace: true });
-    }, 300);
+    clearTimeout(timer);
+    timer = setTimeout(() => router.get(route('admin.users.index'), { status: props.filters.status, search: value || undefined }, { preserveState: true, replace: true }), 300);
 });
 
 const busy = ref(null);
-const act = (method, url, user, data = {}) => {
+const send = (method, url, user, data = {}) => {
     busy.value = user.id;
     router[method](url, data, { preserveScroll: true, onFinish: () => (busy.value = null) });
 };
-const approve = (user) => act('post', route('admin.users.approve', user.id), user);
-const reject = (user) => {
-    if (confirm(`Reject the account request from ${user.name}? They will not be able to sign in.`)) {
-        act('post', route('admin.users.reject', user.id), user);
-    }
+const approve = (user) => send('post', route('admin.users.approve', user.id), user);
+const reject = async (user) => {
+    const revoking = user.status === 'approved';
+    const ok = await confirm({
+        title: revoking ? `Revoke ${user.name}'s access?` : `Reject ${user.name}'s request?`,
+        description: revoking
+            ? 'They will be signed out and will not be able to sign in again until approved.'
+            : 'They will not be able to sign in. You can still approve them later.',
+        confirmText: revoking ? 'Revoke access' : 'Reject request',
+        destructive: true,
+    });
+    if (ok) send('post', route('admin.users.reject', user.id), user);
 };
-const destroy = (user) => {
-    if (confirm(`Permanently delete ${user.name}'s account? This cannot be undone.`)) {
-        act('delete', route('admin.users.destroy', user.id), user);
-    }
+const destroy = async (user) => {
+    const ok = await confirm({
+        title: `Delete ${user.name}'s account?`,
+        description: 'This permanently deletes the account. This cannot be undone.',
+        confirmText: 'Delete account',
+        destructive: true,
+    });
+    if (ok) send('delete', route('admin.users.destroy', user.id), user);
 };
 
-// Role editing
-const editingRoles = ref(null);
+// Roles dialog
+const rolesUser = ref(null);
 const roleSelection = ref([]);
-const startEditRoles = (user) => {
-    editingRoles.value = user.id;
+const savingRoles = ref(false);
+const openRoles = (user) => {
+    rolesUser.value = user;
     roleSelection.value = [...user.roles];
 };
-const saveRoles = (user) => {
-    router.put(route('admin.users.roles', user.id), { roles: roleSelection.value }, {
+const saveRoles = () => {
+    savingRoles.value = true;
+    router.put(route('admin.users.roles', rolesUser.value.id), { roles: roleSelection.value }, {
         preserveScroll: true,
-        onSuccess: () => (editingRoles.value = null),
+        onSuccess: () => (rolesUser.value = null),
+        onFinish: () => (savingRoles.value = false),
     });
 };
 
-// Create account
+// Create account dialog
 const showCreate = ref(false);
 const createForm = useForm({ name: '', email: '', password: '', role: 'member' });
 const createUser = () => {
@@ -81,159 +104,145 @@ const createUser = () => {
         },
     });
 };
-
-const statusStyle = {
-    pending: 'bg-amber-100 text-amber-800',
-    approved: 'bg-emerald-100 text-emerald-800',
-    rejected: 'bg-red-100 text-red-700',
-};
-const inputClass = 'mt-1 block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
 </script>
 
 <template>
-    <Head title="Users" />
+    <AuthenticatedLayout title="Users" description="Approve account requests and manage who can do what.">
+        <template v-if="canManageUsers" #actions>
+            <Button @click="showCreate = true"><UserPlus /> Create account</Button>
+        </template>
 
-    <AuthenticatedLayout>
-        <div class="mx-auto max-w-6xl space-y-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Users</h1>
-                    <p class="mt-1 text-sm text-slate-600">Approve account requests and manage who can do what.</p>
-                </div>
-                <button
-                    v-if="canManageUsers"
-                    type="button"
-                    @click="showCreate = !showCreate"
-                    class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+        <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <nav class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Filter by status">
+                <Link
+                    v-for="tab in tabs"
+                    :key="tab.key"
+                    :href="route('admin.users.index', { status: tab.key, search: filters.search || undefined })"
+                    preserve-state
+                    :aria-current="filters.status === tab.key ? 'page' : undefined"
+                    :class="cn(
+                        'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition',
+                        filters.status === tab.key ? 'bg-primary text-primary-foreground' : 'border border-border bg-white text-foreground hover:bg-accent',
+                    )"
                 >
-                    {{ showCreate ? 'Cancel' : 'Create account' }}
-                </button>
+                    {{ tab.label }}
+                    <span :class="cn('rounded-full px-2 text-xs', filters.status === tab.key ? 'bg-white/20' : 'bg-muted')">{{ tabCount(tab.key) }}</span>
+                </Link>
+            </nav>
+            <div class="relative lg:w-72">
+                <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input v-model="search" type="search" placeholder="Search name or email…" class="pl-9" aria-label="Search users" />
             </div>
+        </div>
 
-            <!-- Create account -->
-            <form v-if="showCreate" @submit.prevent="createUser" class="grid gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-                <label class="block text-sm font-medium text-slate-700">Name
-                    <input v-model="createForm.name" type="text" required :class="inputClass" />
-                    <InputError class="mt-1" :message="createForm.errors.name" />
-                </label>
-                <label class="block text-sm font-medium text-slate-700">Email
-                    <input v-model="createForm.email" type="email" required :class="inputClass" />
-                    <InputError class="mt-1" :message="createForm.errors.email" />
-                </label>
-                <label class="block text-sm font-medium text-slate-700">Temporary password
-                    <input v-model="createForm.password" type="text" required autocomplete="off" :class="inputClass" />
-                    <InputError class="mt-1" :message="createForm.errors.password" />
-                </label>
-                <label class="block text-sm font-medium text-slate-700">Role
-                    <select v-model="createForm.role" :class="inputClass">
-                        <option v-for="role in roles" :key="role.name" :value="role.name">{{ role.label }}</option>
-                    </select>
-                    <InputError class="mt-1" :message="createForm.errors.role" />
-                </label>
-                <button type="submit" :disabled="createForm.processing" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60">
-                    Create
-                </button>
-            </form>
-
-            <!-- Tabs + search -->
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <nav class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Filter by status">
-                    <Link
-                        v-for="tab in tabs"
-                        :key="tab.key"
-                        :href="route('admin.users.index', { status: tab.key, search: filters.search || undefined })"
-                        preserve-state
-                        class="inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition"
-                        :class="filters.status === tab.key ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'"
-                    >
-                        {{ tab.label }}
-                        <span class="rounded-full px-2 text-xs" :class="filters.status === tab.key ? 'bg-white/20' : 'bg-slate-100'">{{ tabCount(tab.key) }}</span>
-                    </Link>
-                </nav>
-                <input v-model="search" type="search" placeholder="Search name or email…" class="w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 lg:w-72" />
-            </div>
-
-            <!-- List -->
-            <div v-if="users.data.length" class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                <div v-for="user in users.data" :key="user.id" class="flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between">
+        <Card v-if="users.data.length" class="divide-y divide-border overflow-hidden">
+            <div v-for="user in users.data" :key="user.id" class="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
+                <div class="flex min-w-0 flex-1 gap-3">
+                    <Avatar :name="user.name" />
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-slate-900">{{ user.name }}</span>
-                            <span v-if="user.id === me.id" class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">You</span>
-                            <span class="rounded-full px-2 py-0.5 text-xs font-semibold capitalize" :class="statusStyle[user.status]">{{ user.status }}</span>
+                            <span class="font-semibold text-foreground">{{ user.name }}</span>
+                            <Badge v-if="user.id === me.id" variant="secondary">You</Badge>
+                            <Badge :variant="statusVariant[user.status]" class="capitalize">{{ user.status }}</Badge>
                         </div>
-                        <p class="mt-0.5 break-all text-sm text-slate-600">{{ user.email }}</p>
-                        <p v-if="user.request_note" class="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-sm italic text-slate-700">&ldquo;{{ user.request_note }}&rdquo;</p>
-                        <p class="mt-2 text-xs text-slate-500">
+                        <p class="break-all text-sm text-muted-foreground">{{ user.email }}</p>
+                        <p v-if="user.request_note" class="mt-2 rounded-lg bg-muted px-3 py-2 text-sm italic text-foreground/80">&ldquo;{{ user.request_note }}&rdquo;</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                            <Badge v-for="role in user.roles" :key="role" variant="info">{{ roleLabel(role) }}</Badge>
+                            <span v-if="!user.roles.length" class="text-xs text-muted-foreground">No role</span>
+                        </div>
+                        <p class="mt-2 text-xs text-muted-foreground">
                             Requested {{ user.created_at }}
                             <template v-if="user.approved_at"> · Approved {{ user.approved_at }}<template v-if="user.approved_by"> by {{ user.approved_by }}</template></template>
                         </p>
-
-                        <!-- Roles -->
-                        <div v-if="editingRoles !== user.id" class="mt-3 flex flex-wrap items-center gap-1.5">
-                            <span v-for="role in user.roles" :key="role" class="rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">{{ roleLabel(role) }}</span>
-                            <span v-if="!user.roles.length" class="text-xs text-slate-400">No role</span>
-                            <button v-if="canManageUsers && user.id !== me.id" type="button" @click="startEditRoles(user)" class="ml-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700">Edit roles</button>
-                        </div>
-                        <div v-else class="mt-3 rounded-xl border border-slate-200 p-3">
-                            <div class="flex flex-wrap gap-x-4 gap-y-2">
-                                <label v-for="role in roles" :key="role.name" class="flex items-center gap-2 text-sm text-slate-700">
-                                    <input type="checkbox" :value="role.name" v-model="roleSelection" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                                    {{ role.label }}
-                                </label>
-                            </div>
-                            <div class="mt-3 flex gap-2">
-                                <button type="button" @click="saveRoles(user)" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Save roles</button>
-                                <button type="button" @click="editingRoles = null" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-if="user.id !== me.id" class="flex shrink-0 flex-wrap gap-2">
-                        <button
-                            v-if="user.status !== 'approved'"
-                            type="button"
-                            :disabled="busy === user.id"
-                            @click="approve(user)"
-                            class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                        >Approve</button>
-                        <button
-                            v-if="user.status !== 'rejected'"
-                            type="button"
-                            :disabled="busy === user.id"
-                            @click="reject(user)"
-                            class="rounded-xl px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-50 disabled:opacity-60"
-                        >{{ user.status === 'approved' ? 'Revoke access' : 'Reject' }}</button>
-                        <button
-                            v-if="canManageUsers"
-                            type="button"
-                            :disabled="busy === user.id"
-                            @click="destroy(user)"
-                            class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
-                        >Delete</button>
                     </div>
                 </div>
-            </div>
 
-            <div v-else class="rounded-2xl bg-white px-6 py-16 text-center shadow-sm ring-1 ring-slate-200">
-                <p class="font-semibold text-slate-900">{{ filters.status === 'pending' ? 'No pending requests' : 'No users found' }}</p>
-                <p class="mt-1 text-sm text-slate-600">{{ filters.status === 'pending' ? 'New account requests will appear here.' : 'Try a different filter or search.' }}</p>
+                <div v-if="user.id !== me.id" class="flex shrink-0 items-center gap-2 pl-[52px] sm:pl-0">
+                    <Button v-if="user.status !== 'approved'" size="sm" :disabled="busy === user.id" class="bg-emerald-600 hover:bg-emerald-700" @click="approve(user)">
+                        <Loader2 v-if="busy === user.id" class="animate-spin" /><Check v-else /> Approve
+                    </Button>
+                    <Button v-if="user.status === 'pending'" size="sm" variant="outline" :disabled="busy === user.id" @click="reject(user)">Reject</Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button variant="ghost" size="icon" class="h-8 w-8" :aria-label="`More actions for ${user.name}`"><EllipsisVertical /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                            <DropdownMenuItem v-if="canManageUsers" @select="openRoles(user)"><ShieldCheck /> Change roles</DropdownMenuItem>
+                            <DropdownMenuItem v-if="user.status === 'approved'" destructive @select="reject(user)"><UserRoundX /> Revoke access</DropdownMenuItem>
+                            <DropdownMenuItem v-if="user.status === 'rejected'" @select="approve(user)"><Check /> Approve</DropdownMenuItem>
+                            <template v-if="canManageUsers">
+                                <DropdownMenuSeparator class="my-1" />
+                                <DropdownMenuItem destructive @select="destroy(user)"><Trash2 /> Delete account</DropdownMenuItem>
+                            </template>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
+        </Card>
 
-            <!-- Pagination -->
-            <nav v-if="users.last_page > 1" class="flex flex-wrap justify-center gap-1" aria-label="Pagination">
-                <template v-for="link in users.links" :key="link.label">
-                    <Link
-                        v-if="link.url"
-                        :href="link.url"
-                        preserve-scroll
-                        class="rounded-lg px-3 py-1.5 text-sm"
-                        :class="link.active ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'"
-                        v-html="link.label"
-                    />
-                    <span v-else class="rounded-lg px-3 py-1.5 text-sm text-slate-400" v-html="link.label" />
-                </template>
-            </nav>
-        </div>
+        <Card v-else class="flex flex-col items-center px-6 py-16 text-center">
+            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><Users class="h-6 w-6" /></span>
+            <p class="mt-4 font-semibold text-foreground">{{ filters.status === 'pending' ? 'No pending requests' : 'No users found' }}</p>
+            <p class="mt-1 text-sm text-muted-foreground">{{ filters.status === 'pending' ? 'New account requests will appear here.' : 'Try a different filter or search.' }}</p>
+        </Card>
+
+        <Pagination :paginator="users" class="mt-6" />
+
+        <!-- Change roles -->
+        <Dialog :open="!!rolesUser" @update:open="(open) => !open && (rolesUser = null)">
+            <DialogContent v-if="rolesUser">
+                <div class="space-y-1.5">
+                    <DialogTitle>Roles for {{ rolesUser.name }}</DialogTitle>
+                    <DialogDescription>Roles decide which parts of the admin site this person can use.</DialogDescription>
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label
+                        v-for="role in roles"
+                        :key="role.name"
+                        :class="cn('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition', roleSelection.includes(role.name) ? 'border-primary bg-accent' : 'border-border hover:bg-muted')"
+                    >
+                        <input v-model="roleSelection" type="checkbox" :value="role.name" class="rounded border-input text-primary focus:ring-ring" />
+                        <span class="font-medium">{{ role.label }}</span>
+                    </label>
+                </div>
+                <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button variant="outline" @click="rolesUser = null">Cancel</Button>
+                    <Button :disabled="savingRoles" @click="saveRoles"><Loader2 v-if="savingRoles" class="animate-spin" /> Save roles</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Create account -->
+        <Dialog v-model:open="showCreate">
+            <DialogContent>
+                <div class="space-y-1.5">
+                    <DialogTitle>Create an account</DialogTitle>
+                    <DialogDescription>The account is approved immediately. Share the temporary password privately and ask them to change it from their profile.</DialogDescription>
+                </div>
+                <form class="space-y-4" @submit.prevent="createUser">
+                    <FormField label="Name" for="new-name" :error="createForm.errors.name">
+                        <Input id="new-name" v-model="createForm.name" required />
+                    </FormField>
+                    <FormField label="Email" for="new-email" :error="createForm.errors.email">
+                        <Input id="new-email" v-model="createForm.email" type="email" required />
+                    </FormField>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <FormField label="Temporary password" for="new-password" :error="createForm.errors.password">
+                            <Input id="new-password" v-model="createForm.password" type="text" required autocomplete="off" />
+                        </FormField>
+                        <FormField label="Role" for="new-role" :error="createForm.errors.role">
+                            <NativeSelect id="new-role" v-model="createForm.role">
+                                <option v-for="role in roles" :key="role.name" :value="role.name">{{ role.label }}</option>
+                            </NativeSelect>
+                        </FormField>
+                    </div>
+                    <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                        <Button type="button" variant="outline" @click="showCreate = false">Cancel</Button>
+                        <Button type="submit" :disabled="createForm.processing"><Loader2 v-if="createForm.processing" class="animate-spin" /> Create account</Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
     </AuthenticatedLayout>
 </template>

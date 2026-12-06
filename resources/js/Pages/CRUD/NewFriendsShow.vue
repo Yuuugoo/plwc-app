@@ -95,11 +95,7 @@
                         >
                           <img
                             v-if="friend.friend_avatar && !failedAvatars.has(friend.id)"
-                            :src="
-                              friend.friend_avatar.startsWith('http')
-                                ? friend.friend_avatar
-                                : `/storage/${friend.friend_avatar}`
-                            "
+                            :src="friend.friend_avatar"
                             :alt="friend.name"
                             class="w-full h-full object-cover"
                             @error="failedAvatars.add(friend.id)"
