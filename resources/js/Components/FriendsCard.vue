@@ -24,7 +24,7 @@
     </div>
 
     <Link
-      :href="$page.props.auth.user ? route('new-friends.show') : route('login')"
+      :href="$page.props.auth.user ? route('members.newcomers') : route('login')"
       class="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-indigo-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-600"
     >
       {{ $page.props.auth.user ? $t('landing.newcomers.button') : $t('landing.newcomers.sign_in') }}

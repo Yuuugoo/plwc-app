@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Camera, HeartHandshake, ImagePlus, Images, UserCheck, UserPlus, Users } from 'lucide-vue-next';
+import { ArrowRight, CalendarDays, CalendarPlus, Camera, HeartHandshake, ImagePlus, Images, Megaphone, Music, UserCheck, UserPlus, Users } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Avatar } from '@/Components/ui/avatar';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { formatDay } from '@/lib/dates';
 
 const props = defineProps({
     stats: { type: Object, default: () => ({}) },
@@ -27,9 +28,16 @@ const statCards = computed(() => [
     has('albums') && { label: 'Gallery albums', value: props.stats.albums, icon: Images, href: route('admin.gallery.index'), tone: 'bg-indigo-100 text-indigo-700' },
     has('photos') && { label: 'Photos', value: props.stats.photos, icon: Camera, href: route('admin.gallery.index'), tone: 'bg-sky-100 text-sky-700' },
     has('newcomers') && { label: 'Newcomers', value: props.stats.newcomers, icon: HeartHandshake, href: route('admin.newcomers.index'), tone: 'bg-rose-100 text-rose-700' },
+    has('liveAnnouncements') && { label: 'Live announcements', value: props.stats.liveAnnouncements, icon: Megaphone, href: route('admin.announcements.index'), tone: 'bg-violet-100 text-violet-700' },
+    has('upcomingEvents') && { label: 'Upcoming events', value: props.stats.upcomingEvents, icon: CalendarDays, href: route('admin.events.index'), tone: 'bg-teal-100 text-teal-700' },
 ].filter(Boolean));
 
 const quickActions = computed(() => [
+    has('nextWorship') && (props.stats.nextWorship
+        ? { label: `Edit worship flow (${formatDay(props.stats.nextWorship.date)})`, href: route('admin.worship.edit', props.stats.nextWorship.id), icon: Music }
+        : { label: "Post this week's worship flow", href: route('admin.worship.create'), icon: Music }),
+    has('liveAnnouncements') && { label: 'Post an announcement', href: route('admin.announcements.create'), icon: Megaphone },
+    has('upcomingEvents') && { label: 'Add an event', href: route('admin.events.create'), icon: CalendarPlus },
     has('albums') && { label: 'New gallery album', href: route('admin.gallery.create'), icon: ImagePlus },
     has('newcomers') && { label: 'Add a newcomer', href: route('admin.newcomers.create'), icon: HeartHandshake },
     has('pendingUsers') && { label: 'Review account requests', href: route('admin.users.index'), icon: UserCheck },
@@ -46,17 +54,17 @@ const quickActions = computed(() => [
                     <h2 class="mt-1 text-2xl font-bold sm:text-3xl">{{ firstName }}</h2>
                     <p class="mt-2 text-indigo-100">
                         <template v-if="statCards.length">Here's what's happening at PLWC.</template>
-                        <template v-else>Welcome to the PLWC members area. More is coming soon: announcements, worship flow and events.</template>
+                        <template v-else>Tools for your role will appear here as they're added.</template>
                     </p>
                     <Button v-if="!statCards.length" as-child variant="secondary" class="mt-5">
-                        <Link :href="route('new-friends.show')">Meet our newcomers <ArrowRight /></Link>
+                        <Link :href="route('members.home')">Go to the members area <ArrowRight /></Link>
                     </Button>
                 </div>
                 <svg class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 text-white/10" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><circle cx="100" cy="100" r="100" /></svg>
             </div>
 
             <!-- Stats -->
-            <div v-if="statCards.length" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+            <div v-if="statCards.length" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <Link v-for="card in statCards" :key="card.label" :href="card.href" class="group">
                     <Card class="h-full p-4 transition group-hover:border-primary/40 group-hover:shadow-md sm:p-5">
                         <span :class="['flex h-10 w-10 items-center justify-center rounded-lg', card.tone]">

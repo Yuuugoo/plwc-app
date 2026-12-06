@@ -1,4 +1,4 @@
-import { HeartHandshake, Images, LayoutDashboard, UserCog } from 'lucide-vue-next';
+import { CalendarDays, HeartHandshake, Images, LayoutDashboard, Megaphone, Music, UserCog } from 'lucide-vue-next';
 
 /**
  * Admin navigation grouped into sections and filtered by the permissions
@@ -31,6 +31,14 @@ export function adminNavGroups(auth) {
                     icon: HeartHandshake,
                     show: can['manage newcomers'],
                 },
+            ],
+        },
+        {
+            label: 'Members area',
+            items: [
+                { label: 'Announcements', route: 'admin.announcements.index', match: 'admin.announcements.*', icon: Megaphone, show: can['manage announcements'] },
+                { label: 'Worship flow', route: 'admin.worship.index', match: 'admin.worship.*', icon: Music, show: can['manage worship'] },
+                { label: 'Events', route: 'admin.events.index', match: 'admin.events.*', icon: CalendarDays, show: can['manage events'] },
             ],
         },
         {
