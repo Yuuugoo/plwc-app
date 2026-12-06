@@ -11,8 +11,8 @@ defineProps({
     <div class="flex min-h-screen bg-white">
         <!-- Photo panel (large screens) -->
         <div class="relative hidden w-1/2 overflow-hidden lg:block">
-            <img src="/images/worship1_bg.webp" alt="" class="absolute inset-0 h-full w-full object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-br from-indigo-900/80 via-indigo-800/60 to-sky-700/50"></div>
+            <img src="/images/login_bg.jpg" alt="" class="absolute inset-0 h-full w-full object-cover object-center" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/25 to-slate-900/10"></div>
             <div class="relative flex h-full flex-col justify-between p-12 text-white">
                 <Link href="/" class="inline-flex w-max rounded-2xl bg-white p-3 shadow-lg">
                     <img src="/images/plwc-logo.png" alt="PLWC" class="h-12 w-auto" />
