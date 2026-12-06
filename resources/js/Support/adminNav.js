@@ -1,4 +1,4 @@
-import { CalendarDays, HeartHandshake, Images, LayoutDashboard, Megaphone, Music, NotebookPen, UserCog, Wallet } from 'lucide-vue-next';
+import { CalendarDays, HeartHandshake, Images, Landmark, LayoutDashboard, Megaphone, Music, NotebookPen, UserCog, Wallet } from 'lucide-vue-next';
 
 /**
  * Admin navigation grouped into sections and filtered by the permissions
@@ -71,6 +71,13 @@ export function adminNavGroups(auth) {
                     match: 'admin.gallery.*',
                     icon: Images,
                     show: can['manage gallery'],
+                },
+                {
+                    label: 'Church history',
+                    route: 'admin.history.edit',
+                    match: 'admin.history.*',
+                    icon: Landmark,
+                    show: can['manage content'],
                 },
             ],
         },

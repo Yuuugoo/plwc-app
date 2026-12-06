@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Images;
 use Illuminate\Support\Facades\Storage;
 
 class Gallery extends Model
@@ -37,12 +38,18 @@ class Gallery extends Model
         return array_map(fn ($path) => Storage::disk('public')->url($path), $this->imagePaths());
     }
 
-    /** Delete photo files from disk (only files inside the gallery folder). */
+    /** @return array<int, string> Thumbnail URLs (the full photo when no thumbnail exists). */
+    public function thumbUrls(): array
+    {
+        return array_map(Images::thumbUrl(...), $this->imagePaths());
+    }
+
+    /** Delete photo files and thumbnails (only files inside the gallery folder). */
     public static function deleteImageFiles(array $paths): void
     {
         $paths = array_filter($paths, fn ($p) => is_string($p) && str_starts_with($p, self::IMAGE_DIRECTORY.'/'));
         if ($paths) {
-            Storage::disk('public')->delete(array_values($paths));
+            Images::delete(array_values($paths));
         }
     }
 

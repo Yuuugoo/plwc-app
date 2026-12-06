@@ -76,6 +76,9 @@ const filteredEvents = computed(() => {
   })
 })
 
+// Small versions for grids; the full photo is used in the viewer.
+const thumbFor = (event, url) => event?.thumbs?.[event.processedImages.indexOf(url)] ?? url
+
 // Display images helpers
 const getDisplayImages = (event) => {
   return event.processedImages.slice(0, 4)
@@ -250,7 +253,7 @@ onUnmounted(() => {
                   >
                     <img
                       v-if="!failedImages.has(image)"
-                      :src="image"
+                      :src="thumbFor(event, image)"
                       :alt="'Image from ' + event.event_name"
                       loading="lazy"
                       class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -313,7 +316,7 @@ onUnmounted(() => {
                 <img
                   v-if="!failedImages.has(image)"
                   @error="failedImages.add(image)"
-                  :src="image"
+                  :src="thumbFor(selectedEvent, image)"
                   :alt="'Image from ' + selectedEvent?.event_name"
                   loading="lazy"
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
