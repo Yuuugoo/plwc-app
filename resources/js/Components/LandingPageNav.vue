@@ -1,23 +1,23 @@
 <template>
 <nav 
-        class="fixed w-full z-50 transition-all duration-300 lg:p-6 p-1"
+        class="fixed w-full z-50 transition-all duration-300 py-2 lg:py-3"
         :class="[
             isScrolled 
-                ? 'bg-white/90 backdrop-blur-md shadow-lg' 
-                : 'bg-transparent hover:bg-white/90 hover:backdrop-blur-md hover:shadow-lg'
+                ? 'bg-white/90 backdrop-blur-md shadow-md shadow-slate-900/5' 
+                : 'bg-transparent hover:bg-white/80 hover:backdrop-blur-md'
         ]"
     >
-        <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
                 <!-- Logo Section -->
                 <div class="flex items-center">
                     <Link href="/" class="flex items-center space-x-2">
-                        <ApplicationLogo class="h-14 lg:h-20 w-auto"/>
-                        <img src="/images/plwc_logo_black.png" class="h-12 w-auto hidden lg-laptop:block" alt="PLWC LOGO" />
+                        <ApplicationLogo class="h-12 lg:h-14 w-auto"/>
+                        <img src="/images/plwc_logo_black.png" class="h-10 w-auto hidden lg-laptop:block" alt="PLWC LOGO" />
                     </Link>
                 </div>
 
-                <div class="hidden md:flex items-center space-x-8">
+                <div class="hidden md:flex items-center space-x-7">
                     <Link
                         :href="route('home')"
                         :active="route().current('home')"
@@ -32,7 +32,7 @@
                         @mouseenter="openAboutSubnav"
                         @mouseleave="closeAboutSubnav"
                     >
-                        <Link :href="route('about')" :active="route().current('about')" class="flex text-lg font-semibold items-center space-x-1" :class="{ 'text-indigo-600': route().current('about') || route().current('about.mission-vision') || route().current('about.history') }">
+                        <Link :href="route('about')" :active="route().current('about')" class="flex text-base font-semibold text-slate-700 hover:text-indigo-600 transition-colors items-center space-x-1" :class="{ 'text-indigo-600': route().current('about') || route().current('about.mission-vision') || route().current('about.history') }">
                             <span>{{ $t('navigation.about') }}</span>
                             <svg 
                                 class="w-4 h-4 transition-transform duration-200"
@@ -52,16 +52,16 @@
                             leave-from-class="transform scale-100 opacity-100"
                             leave-to-class="transform scale-95 opacity-0"
                         >
-                            <div v-show="showAboutSubnav" class="absolute left-0 mt-2 py-2 w-48 bg-white rounded-md shadow-xl z-20">
+                            <div v-show="showAboutSubnav" class="absolute left-0 mt-3 py-2 w-56 bg-white rounded-xl shadow-xl ring-1 ring-slate-900/5 z-20">
                                 <Link 
                                     :href="route('about.mission-vision')" 
-                                    class="block px-4 py-2 text-lg font-semibold text-gray-700 hover:bg-gray-100 hover:text-indigo-600"
+                                    class="block px-4 py-2 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
                                 >
                                     {{ $t('navigation.about.mission-vision') }}
                                 </Link>
                                 <Link 
                                     :href="route('about.history')" 
-                                    class="block px-4 py-2 text-lg font-semibold text-gray-700 hover:bg-gray-100 hover:text-indigo-600"
+                                    class="block px-4 py-2 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
                                 >
                                     {{ $t('navigation.about.history') }}
                                 </Link>
@@ -69,6 +69,7 @@
                         </Transition>
                     </div>
 
+                    <!-- Church Groupings hidden for now (desktop). Remove this comment wrapper to restore.
                     <div 
                         class="relative"
                         @mouseenter="openGroupSubnav"
@@ -111,13 +112,14 @@
                                     v-for="link in groupLinks"
                                     :key="link.route"
                                     :href="route(link.route)"
-                                    class="block px-4 py-2 text-lg font-semibold text-gray-700 hover:bg-gray-100 hover:text-indigo-600"
+                                    class="block px-4 py-2 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
                                 >
                                     {{ $t(link.text) }}
                                 </Link>
                             </div>
                         </Transition>
                     </div>
+                    -->
 
                     <Link 
                         :href="route('event')" 
@@ -190,7 +192,7 @@
         <!-- Mobile Menu -->
         <div 
             v-show="isMobileMenuOpen"
-            class="md:hidden bg-white shadow-lg rounded-lg"
+            class="md:hidden mx-2 mt-2 bg-white shadow-xl ring-1 ring-slate-900/5 rounded-2xl"
         >
             <div class="px-2 pt-2 pb-3 space-y-1">
                 <NavLink 
@@ -204,7 +206,7 @@
                 <div class="space-y-2">
                     <button 
                         @click="toggleDropdown('mobileAbout')"
-                        class="mobile-nav-link w-full text-left flex justify-between items-center"
+                        class="mobile-nav-link w-full text-left !flex justify-between items-center"
                     >
                         <span> {{ $t('navigation.about') }}</span>
                         <svg 
@@ -243,10 +245,11 @@
                 </div>
 
                 <!-- Mobile Groups Menu -->
+                <!-- Church Groupings hidden for now (mobile). Remove this comment wrapper to restore.
                 <div class="space-y-2">
                     <button 
                         @click="toggleDropdown('mobileGroups')"
-                        class="mobile-nav-link w-full text-left flex justify-between items-center"
+                        class="mobile-nav-link w-full text-left !flex justify-between items-center"
                     >
                         <span>{{ $t('navigation.groups') }}</span>
                         <svg 
@@ -279,6 +282,7 @@
                         </Link>
                     </div>
                 </div>
+                -->
 
                 <NavLink 
                     :href="route('event')"
@@ -374,6 +378,7 @@ const toggleDropdown = (name) => {
     activeDropdown.value = activeDropdown.value === name ? null : name;
 };
 
+// Used by the Church Groupings menu, which is commented out in the template for now.
 const groupLinks = [
     { route: 'group.elementary', text: 'navigation.groups.elementary' },
     { route: 'group.highschool.1styear', text: 'navigation.groups.highschool' },
@@ -394,8 +399,7 @@ onMounted(() => {
 
 <style scoped>
 .nav-link {
-    @apply hover:text-indigo-600 text-lg font-semibold transition-colors duration-200
-   
+    @apply text-base font-semibold text-slate-700 hover:text-indigo-600 transition-colors duration-200
 }
 
 .mobile-nav-link {

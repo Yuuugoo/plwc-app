@@ -2,7 +2,9 @@
 import { Head } from '@inertiajs/vue3';
 import LandingPageNav from '@/Components/LandingPageNav.vue';
 import Footer from '@/Components/Footer.vue';
-import { ref, onMounted } from 'vue';
+import PageHero from '@/Components/PageHero.vue';
+import { vReveal } from '@/Directives/reveal';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 
 defineProps({
     canLogin: {
@@ -13,6 +15,8 @@ defineProps({
 const activeTab = ref('timeline');
 const selectedEra = ref(null);
 const activeImage = ref(null);
+// Photos that failed to load get a placeholder instead of a broken-image icon
+const failedImages = reactive(new Set());
 
 const galleryImages = ref([
     {
@@ -72,154 +76,161 @@ const showEraDetails = (era) => {
     selectedEra.value = selectedEra.value === era ? null : era;
 };
 
-const openImage = (image) => {
+const imageKey = (era, image) => `${era}-${image.caption}`;
+
+const openImage = (era, image) => {
+    if (failedImages.has(imageKey(era, image))) return;
     activeImage.value = image;
 };
 
 const closeImage = () => {
     activeImage.value = null;
 };
+
+const onKeydown = (e) => {
+    if (e.key === 'Escape') closeImage();
+};
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onUnmounted(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
     <Head title="Our Church History" />
-    <div class="flex flex-col min-h-screen">
+    <div class="flex min-h-screen flex-col overflow-x-hidden bg-white">
         <LandingPageNav :canLogin="canLogin" />
-        <div class="min-h-screen bg-cloud-bg bg-no-repeat bg-cover">
-            <section class="flex justify-center items-center h-full">
-                <div class="mt-24 mb-8 py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16">
-                    <h1 class="mb-4 text-4xl font-extrabold tracking-tight leading-none text-gray-900 md:text-5xl lg:text-6xl 
-                             animate-fade-in">
-                        A Legacy of Faith Since 2010
-                    </h1>
-                    <p class="mb-8 text-lg font-normal text-gray-600 lg:text-xl sm:px-16 lg:px-48 
-                             animate-slide-up">
-                        From humble beginnings to a thriving community of believers, our journey spans over six decades of God's faithfulness and grace.
-                    </p>
-                    
-                    <!-- Interactive Navigation Tabs -->
-                    <div class="flex justify-center space-x-4 mb-8">
-                        <button 
-                            @click="activeTab = 'timeline'"
-                            :class="['px-6 py-2 rounded-full transition-all duration-300 transform hover:scale-105',
-                                activeTab === 'timeline' 
-                                    ? 'bg-blue-600 text-white' 
-                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300']">
-                            Timeline
-                        </button>
-                        <button 
-                            @click="activeTab = 'gallery'"
-                            :class="['px-6 py-2 rounded-full transition-all duration-300 transform hover:scale-105',
-                                activeTab === 'gallery' 
-                                    ? 'bg-blue-600 text-white' 
-                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300']">
-                            Photo Gallery
-                        </button>
-                    </div>
-                </div>
-            </section>
 
-            <!-- Main Content Section -->
-            <section class="py-16 px-4">
-                <div class="max-w-6xl mx-auto">
-                    <!-- Timeline View -->
-                    <div v-if="activeTab === 'timeline'" 
-                         class="space-y-8 animate-fade-in">
-                        <div v-for="milestone in milestones" :key="milestone.era" 
-                            class="bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-500 hover:shadow-xl
-                                   transform hover:-translate-y-1">
-                            <div @click="showEraDetails(milestone.era)" 
-                                class="p-8 cursor-pointer">
-                                <div class="flex flex-col md:flex-row gap-8">
-                                    <div class="md:w-1/3">
-                                        <h3 class="text-2xl font-bold text-gray-800 mb-4">{{ milestone.title }}</h3>
-                                        <p class="text-xl font-semibold text-blue-600">{{ milestone.period }}</p>
+        <main class="flex-grow">
+            <PageHero
+                title="A Legacy of Faith Since 2010"
+                description="From humble beginnings to a thriving community of believers, our journey spans over six decades of God's faithfulness and grace."
+            >
+                <!-- Tabs -->
+                <div class="inline-flex rounded-2xl bg-white/70 p-1.5 shadow-sm ring-1 ring-slate-900/5 backdrop-blur" role="tablist">
+                    <button
+                        v-for="tab in [{ id: 'timeline', label: 'Timeline' }, { id: 'gallery', label: 'Photo Gallery' }]"
+                        :key="tab.id"
+                        type="button"
+                        role="tab"
+                        :aria-selected="activeTab === tab.id"
+                        @click="activeTab = tab.id"
+                        class="rounded-xl px-5 py-2.5 text-sm font-semibold transition sm:px-7 sm:text-base"
+                        :class="activeTab === tab.id ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-600 hover:text-slate-900'"
+                    >
+                        {{ tab.label }}
+                    </button>
+                </div>
+            </PageHero>
+
+            <section class="px-4 pb-20 pt-4 sm:px-6 lg:px-8 lg:pb-28">
+                <div class="mx-auto max-w-5xl">
+                    <!-- Timeline -->
+                    <ol v-if="activeTab === 'timeline'" class="relative space-y-8 border-l-2 border-indigo-100 pl-6 sm:pl-10">
+                        <li v-for="milestone in milestones" :key="milestone.era" v-reveal class="relative">
+                            <span class="absolute -left-[33px] top-7 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 ring-4 ring-indigo-100 sm:-left-[49px]"></span>
+
+                            <div class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-900/5 transition hover:shadow-lg">
+                                <button
+                                    type="button"
+                                    @click="showEraDetails(milestone.era)"
+                                    :aria-expanded="selectedEra === milestone.era"
+                                    class="flex w-full flex-col gap-3 p-6 text-left sm:flex-row sm:items-start sm:gap-8 sm:p-8"
+                                >
+                                    <span class="inline-flex w-max shrink-0 justify-center rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700 sm:w-28">
+                                        {{ milestone.period }}
+                                    </span>
+                                    <span class="flex-1">
+                                        <span class="block text-xl font-bold text-slate-900 sm:text-2xl">{{ milestone.title }}</span>
+                                        <span class="mt-2 block text-slate-600">{{ milestone.description }}</span>
+                                    </span>
+                                    <svg
+                                        class="hidden h-6 w-6 shrink-0 text-slate-400 transition sm:block"
+                                        :class="{ 'rotate-180 text-indigo-600': selectedEra === milestone.era }"
+                                        fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                                    ><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                                    <span class="text-sm font-semibold text-indigo-600 sm:hidden">
+                                        {{ selectedEra === milestone.era ? 'Hide key events' : 'Show key events' }}
+                                    </span>
+                                </button>
+
+                                <Transition
+                                    enter-active-class="transition duration-300 ease-out"
+                                    enter-from-class="-translate-y-2 opacity-0"
+                                    leave-active-class="transition duration-200 ease-in"
+                                    leave-to-class="-translate-y-2 opacity-0"
+                                >
+                                    <div v-if="selectedEra === milestone.era" class="border-t border-slate-100 bg-slate-50/60 px-6 py-6 sm:px-8">
+                                        <h4 class="text-sm font-semibold uppercase tracking-widest text-slate-500">Key Events</h4>
+                                        <ul class="mt-4 space-y-3">
+                                            <li v-for="detail in milestone.details" :key="detail.year" class="flex gap-4">
+                                                <span class="w-12 shrink-0 font-bold text-indigo-600">{{ detail.year }}</span>
+                                                <span class="text-slate-700">{{ detail.event }}</span>
+                                            </li>
+                                        </ul>
                                     </div>
-                                    <div class="md:w-2/3">
-                                        <p class="text-gray-600 mb-4">{{ milestone.description }}</p>
+                                </Transition>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <!-- Photo gallery -->
+                    <div v-else class="space-y-14">
+                        <div v-for="era in galleryImages" :key="era.era">
+                            <h3 class="flex items-center gap-4 text-2xl font-bold text-slate-900">
+                                {{ era.era }}
+                                <span class="h-px flex-1 bg-slate-200"></span>
+                            </h3>
+                            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                                <button
+                                    v-for="image in era.images"
+                                    :key="image.caption"
+                                    type="button"
+                                    @click="openImage(era.era, image)"
+                                    class="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 text-left shadow-sm ring-1 ring-slate-900/5"
+                                >
+                                    <img
+                                        v-if="!failedImages.has(imageKey(era.era, image))"
+                                        :src="image.url"
+                                        :alt="image.alt"
+                                        loading="lazy"
+                                        class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                        @error="failedImages.add(imageKey(era.era, image))"
+                                    />
+                                    <div v-else class="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-50 to-sky-100 text-indigo-300">
+                                        <svg class="h-12 w-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
                                     </div>
-                                </div>
-                                
-                                <!-- Expandable Details with Animation -->
-                                <div v-if="selectedEra === milestone.era" 
-                                    class="mt-6 border-t pt-6 animate-slide-down">
-                                    <h4 class="text-lg font-semibold mb-4">Key Events:</h4>
-                                    <div class="space-y-4">
-                                        <div v-for="detail in milestone.details" :key="detail.year"
-                                            class="flex items-center space-x-4 p-2 hover:bg-gray-50 rounded
-                                                   transition-all duration-300 transform hover:translate-x-2">
-                                            <span class="text-blue-600 font-semibold">{{ detail.year }}</span>
-                                            <span class="text-gray-700">{{ detail.event }}</span>
-                                        </div>
+                                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 to-transparent p-4 pt-10">
+                                        <p class="text-sm font-medium text-white">{{ image.caption }}</p>
                                     </div>
-                                </div>
+                                </button>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Photo Gallery View -->
-                    <div v-else class="animate-fade-in">
-                        <div v-for="era in galleryImages" :key="era.era" class="mb-12">
-                            <h3 class="text-2xl font-bold text-gray-800 mb-6">{{ era.era }}</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div v-for="image in era.images" :key="image.caption"
-                                     @click="openImage(image)"
-                                     class="group relative overflow-hidden rounded-lg shadow-lg cursor-pointer
-                                            transform transition-all duration-300 hover:scale-105">
-                                    <img :src="image.url" :alt="image.alt" 
-                                         class="w-full h-64 object-cover" />
-                                    <div class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white p-4
-                                                opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <p class="text-sm">{{ image.caption }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Image Modal -->
-                    <div v-if="activeImage" 
-                         class="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center
-                                animate-fade-in"
-                         @click="closeImage">
-                        <div class="max-w-4xl mx-auto p-4">
-                            <img :src="activeImage.url" :alt="activeImage.alt" 
-                                 class="max-h-[80vh] w-auto" />
-                            <p class="text-white text-center mt-4">{{ activeImage.caption }}</p>
-                        </div>
-                    </div>
                 </div>
             </section>
-        </div>
+        </main>
+
+        <!-- Image modal -->
+        <Transition
+            enter-active-class="transition duration-200"
+            enter-from-class="opacity-0"
+            leave-active-class="transition duration-150"
+            leave-to-class="opacity-0"
+        >
+            <div
+                v-if="activeImage"
+                class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4"
+                @click.self="closeImage"
+            >
+                <button type="button" @click="closeImage" class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20" aria-label="Close">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+                <figure class="max-w-4xl">
+                    <img :src="activeImage.url" :alt="activeImage.alt" class="max-h-[80vh] w-auto rounded-xl" />
+                    <figcaption class="mt-4 text-center text-white">{{ activeImage.caption }}</figcaption>
+                </figure>
+            </div>
+        </Transition>
+
         <Footer />
     </div>
 </template>
-
-<style>
-.animate-fade-in {
-    animation: fadeIn 0.5s ease-in;
-}
-
-.animate-slide-up {
-    animation: slideUp 0.5s ease-out;
-}
-
-.animate-slide-down {
-    animation: slideDown 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes slideDown {
-    from { transform: translateY(-20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
-</style>
