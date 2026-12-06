@@ -1,0 +1,10 @@
+<script setup>
+import { DialogTitle } from 'reka-ui';
+import { cn } from '@/lib/utils';
+
+const props = defineProps({ class: { type: null, default: undefined } });
+</script>
+
+<template>
+    <DialogTitle :class="cn('text-lg font-semibold leading-tight text-foreground', props.class)"><slot /></DialogTitle>
+</template>
