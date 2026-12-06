@@ -143,10 +143,10 @@
                     <div v-if="canLogin" class="flex items-center space-x-4">
                         <Link
                             v-if="$page.props.auth.user"
-                            :href="route('dashboard')"
+                            :href="route('members.home')"
                             class="btn-primary"
                         >
-                            Dashboard
+                            Members area
                         </Link>
                         <Link
                             v-else
@@ -302,10 +302,10 @@
                 <div v-if="canLogin" class="flex ml-2 texl-lg font-semibold items-center space-x-4">
                     <Link
                         v-if="$page.props.auth.user"
-                        :href="route('dashboard')"
+                        :href="route('members.home')"
                         class="btn-primary"
                     >
-                        Dashboard
+                        Members area
                     </Link>
                     <Link
                         v-else

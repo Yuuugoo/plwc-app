@@ -3,23 +3,31 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\Event;
 use App\Models\Gallery;
 use App\Models\NewFriend;
 use App\Models\User;
+use App\Models\WorshipService;
 use App\Support\Access;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Landing page after sign-in. Each card is only loaded for people who are
- * allowed to see it.
+ * Admin dashboard. Each card is only loaded for people allowed to see it;
+ * people without admin access are sent to the members area instead.
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        if (! $user->can(Access::ACCESS_ADMIN)) {
+            return redirect()->route('members.home');
+        }
         $stats = [];
 
         if ($user->can(Access::APPROVE_MEMBERS) || $user->can(Access::MANAGE_USERS)) {
@@ -44,6 +52,19 @@ class DashboardController extends Controller
 
         if ($user->can(Access::MANAGE_NEWCOMERS)) {
             $stats['newcomers'] = NewFriend::count();
+        }
+
+        if ($user->can(Access::MANAGE_ANNOUNCEMENTS)) {
+            $stats['liveAnnouncements'] = Announcement::visible()->count();
+        }
+
+        if ($user->can(Access::MANAGE_EVENTS)) {
+            $stats['upcomingEvents'] = Event::upcoming()->count();
+        }
+
+        if ($user->can(Access::MANAGE_WORSHIP)) {
+            $next = WorshipService::whereDate('service_date', '>=', today())->orderBy('service_date')->first();
+            $stats['nextWorship'] = $next ? ['id' => $next->id, 'date' => $next->service_date->toDateString()] : null;
         }
 
         return Inertia::render('Dashboard', ['stats' => $stats]);

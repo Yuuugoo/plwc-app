@@ -39,7 +39,7 @@ const destroy = async (person) => {
     <AuthenticatedLayout title="Newcomers" description="Introduce new friends to signed-in members. This list is never shown publicly.">
         <template #actions>
             <Button as-child variant="outline">
-                <Link :href="route('new-friends.show')"><Eye /> View as member</Link>
+                <Link :href="route('members.newcomers')"><Eye /> View as member</Link>
             </Button>
             <Button as-child>
                 <Link :href="route('admin.newcomers.create')"><Plus /> Add newcomer</Link>

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\NewcomerController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\NewFriendController;
+use App\Http\Controllers\Admin\WorshipServiceController;
+use App\Http\Controllers\Members\MembersController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Gallery;
 use App\Support\Access;
@@ -109,6 +112,17 @@ Route::prefix('group')->group(function () {
 
 });
 
+// Members area: every approved account (all roles have "access members area").
+Route::prefix('members')->name('members.')->middleware(['auth', 'permission:' . Access::ACCESS_MEMBERS])->group(function () {
+    Route::get('/', [MembersController::class, 'home'])->name('home');
+    Route::get('/announcements', [MembersController::class, 'announcements'])->name('announcements');
+    Route::get('/worship', [MembersController::class, 'worship'])->name('worship');
+    Route::get('/worship/{service}', [MembersController::class, 'worshipShow'])->name('worship.show');
+    Route::get('/events', [MembersController::class, 'events'])->name('events');
+    Route::get('/newcomers', [MembersController::class, 'newcomers'])->name('newcomers');
+});
+
+// Admin dashboard (members without admin access are sent to the members area).
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 // Admin area. Every route needs a signed-in, approved account (see the
@@ -134,6 +148,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
     Route::middleware('permission:' . Access::MANAGE_NEWCOMERS)->group(function () {
         Route::resource('newcomers', NewcomerController::class)->except('show');
     });
+
+    Route::middleware('permission:' . Access::MANAGE_ANNOUNCEMENTS)->group(function () {
+        Route::resource('announcements', AnnouncementController::class)->except('show');
+    });
+
+    Route::middleware('permission:' . Access::MANAGE_WORSHIP)->group(function () {
+        Route::resource('worship', WorshipServiceController::class)->except('show');
+    });
+
+    Route::middleware('permission:' . Access::MANAGE_EVENTS)->group(function () {
+        Route::resource('events', EventController::class)->except('show');
+    });
 });
 
 
@@ -157,7 +183,8 @@ Route::get('/gallery', function () {
 })->name('gallery');
 
 // Members only: newcomers' details (name, photo, grade level, introduction) are not public.
-Route::get('/new-friends-all', [NewFriendController::class, 'show'])->middleware('auth')->name('new-friends.show');
+// Old newcomers link: now part of the members area.
+Route::redirect('/new-friends-all', '/members/newcomers', 301);
 
 // Old "Settings" placeholder now points to the profile page.
 Route::redirect('/settings', '/profile')->name('settings');

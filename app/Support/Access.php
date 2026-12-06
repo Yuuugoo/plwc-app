@@ -25,6 +25,7 @@ final class Access
     public const ACCESS_ADMIN = 'access admin';
     public const MANAGE_ANNOUNCEMENTS = 'manage announcements';
     public const MANAGE_EVENTS = 'manage events';
+    public const MANAGE_WORSHIP = 'manage worship';
     public const MANAGE_GALLERY = 'manage gallery';
     public const MANAGE_NEWCOMERS = 'manage newcomers';
     public const APPROVE_MEMBERS = 'approve members';
@@ -48,20 +49,20 @@ final class Access
         return [
             self::SUPER_ADMIN => [],
             self::ADMIN => [...$officer,
-                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS,
+                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
                 self::MANAGE_GALLERY, self::MANAGE_NEWCOMERS,
                 self::APPROVE_MEMBERS, self::MANAGE_CONTENT,
             ],
             self::PRESIDENT => [...$officer,
-                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS,
+                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
                 self::APPROVE_MEMBERS, self::REVIEW_NOTES, self::REVIEW_BUDGET,
             ],
             self::VICE_PRESIDENT => [...$officer,
-                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS,
+                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
                 self::APPROVE_MEMBERS, self::REVIEW_NOTES, self::REVIEW_BUDGET,
             ],
             self::SECRETARY => [...$officer,
-                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS,
+                self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
                 self::MANAGE_GALLERY, self::MANAGE_NEWCOMERS, self::WRITE_NOTES,
             ],
             self::TREASURER => [...$officer, self::EDIT_BUDGET],
@@ -74,7 +75,7 @@ final class Access
     {
         return [
             self::ACCESS_MEMBERS, self::ACCESS_ADMIN,
-            self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS,
+            self::MANAGE_ANNOUNCEMENTS, self::MANAGE_EVENTS, self::MANAGE_WORSHIP,
             self::MANAGE_GALLERY, self::MANAGE_NEWCOMERS,
             self::APPROVE_MEMBERS, self::WRITE_NOTES, self::REVIEW_NOTES,
             self::EDIT_BUDGET, self::REVIEW_BUDGET,

@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ExternalLink } from 'lucide-vue-next';
+import { ExternalLink, Users } from 'lucide-vue-next';
 import { adminNavGroups } from '@/Support/adminNav';
 import { cn } from '@/lib/utils';
 
@@ -46,7 +46,11 @@ const isActive = (item) => route().current(item.match ?? item.route);
             </div>
         </nav>
 
-        <div class="border-t border-sidebar-accent p-3">
+        <div class="space-y-0.5 border-t border-sidebar-accent p-3">
+            <Link :href="route('members.home')" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground">
+                <Users class="h-[18px] w-[18px] text-sidebar-foreground/70" />
+                Members area
+            </Link>
             <a :href="route('home')" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground">
                 <ExternalLink class="h-[18px] w-[18px] text-sidebar-foreground/70" />
                 View website

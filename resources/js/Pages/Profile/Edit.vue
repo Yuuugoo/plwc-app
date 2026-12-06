@@ -1,5 +1,5 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import MembersLayout from '@/Layouts/MembersLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
@@ -15,8 +15,10 @@ defineProps({
 </script>
 
 <template>
-    <AuthenticatedLayout title="My profile" description="Update your name, email and password.">
-        <div class="max-w-3xl space-y-6">
+    <MembersLayout title="My profile" narrow>
+        <h1 class="text-3xl font-bold tracking-tight text-foreground">My profile</h1>
+        <p class="mt-2 text-muted-foreground">Update your name, email and password.</p>
+        <div class="mt-8 space-y-6">
             <div class="rounded-xl border border-border bg-white p-5 shadow-sm sm:p-8">
                 <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" class="max-w-xl" />
             </div>
@@ -29,5 +31,5 @@ defineProps({
                 <DeleteUserForm class="max-w-xl" />
             </div>
         </div>
-    </AuthenticatedLayout>
+    </MembersLayout>
 </template>
