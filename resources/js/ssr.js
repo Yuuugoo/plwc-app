@@ -8,13 +8,13 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { i18nVue } from 'laravel-vue-i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'PLWC';
+const appName = import.meta.env.VITE_APP_NAME || 'PLWC - Philippines Lake-Wood Church';
 
 createServer((page) =>
     createInertiaApp({
         page,
         render: renderToString,
-        title: (title) => `${title} - ${appName}`,
+        title: (title) => (title ? `${title} | ${appName}` : appName),
         resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, 
             import.meta.glob('./Pages/**/*.vue', { eager: true })
         ),

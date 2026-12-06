@@ -15,7 +15,7 @@ defineProps({
 
 <template>
     <Head>
-        <title>Philippine Lake-Wood Church | Welcome to Our Community</title>
+        <title>Welcome to Our Community</title>
         <meta
             name="description"
             content="Join us for worship, fellowship & growth."
