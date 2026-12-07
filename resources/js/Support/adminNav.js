@@ -1,4 +1,4 @@
-import { CalendarDays, HeartHandshake, Images, Landmark, LayoutDashboard, Megaphone, Music, NotebookPen, UserCog, Wallet } from 'lucide-vue-next';
+import { CalendarDays, HeartHandshake, History, Images, Landmark, LayoutDashboard, Megaphone, Music, NotebookPen, UserCog, Wallet } from 'lucide-vue-next';
 
 /**
  * Admin navigation grouped into sections and filtered by the permissions
@@ -30,6 +30,12 @@ export function adminNavGroups(auth) {
                     match: 'admin.newcomers.*',
                     icon: HeartHandshake,
                     show: can['manage newcomers'],
+                },
+                {
+                    label: 'Activity log',
+                    route: 'admin.activity.index',
+                    icon: History,
+                    show: can['view activity log'],
                 },
             ],
         },

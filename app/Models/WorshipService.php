@@ -2,13 +2,29 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class WorshipService extends Model
 {
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'worship';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'worship flow';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return trim(($this->service_date?->format('M j, Y') ?? '').' '.($this->title ?? ''));
+    }
 
     /** Kinds of items in a worship flow, in the order they are offered in forms. */
     public const ITEM_TYPES = [

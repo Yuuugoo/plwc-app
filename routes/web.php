@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\BudgetController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -191,6 +192,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
     });
     Route::post('budget/{budget}/approve', [BudgetController::class, 'approve'])
         ->middleware('permission:' . Access::REVIEW_BUDGET)->name('budget.approve');
+
+    // Who did what, and when: super-admin only (no office has this permission).
+    Route::get('activity', [ActivityLogController::class, 'index'])
+        ->middleware('permission:' . Access::VIEW_ACTIVITY)->name('activity.index');
 });
 
 

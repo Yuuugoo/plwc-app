@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Support\Activity;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,12 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
+        $changed = array_keys($request->user()->getDirty());
         $request->user()->save();
+
+        if ($changed) {
+            Activity::log('accounts', 'profile_updated', 'Changed their '.Activity::fieldList($changed), $request->user());
+        }
 
         return Redirect::route('profile.edit');
     }
@@ -50,6 +56,8 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        Activity::log('accounts', 'deleted', "Deleted their own account ({$user->email})");
 
         Auth::logout();
 

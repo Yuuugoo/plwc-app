@@ -35,6 +35,8 @@ final class Access
     public const REVIEW_BUDGET = 'review budget';
     public const MANAGE_CONTENT = 'manage content';
     public const MANAGE_USERS = 'manage users';
+    // Given to no office: only the super-admin (allowed everything) sees the activity log.
+    public const VIEW_ACTIVITY = 'view activity log';
 
     /**
      * What each role may do. Super-admin is allowed everything through a
@@ -80,7 +82,7 @@ final class Access
             self::MANAGE_GALLERY, self::MANAGE_NEWCOMERS,
             self::APPROVE_MEMBERS, self::WRITE_NOTES, self::REVIEW_NOTES,
             self::EDIT_BUDGET, self::REVIEW_BUDGET,
-            self::MANAGE_CONTENT, self::MANAGE_USERS,
+            self::MANAGE_CONTENT, self::MANAGE_USERS, self::VIEW_ACTIVITY,
         ];
     }
 
