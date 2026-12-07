@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { Loader2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormField from '@/Components/Admin/FormField.vue';
@@ -32,11 +32,14 @@ const publishOptions = [
     { value: 'draft', label: 'Save as draft', hint: 'Only admins can see it.' },
 ];
 
+const me = usePage().props.auth.user;
 const preview = computed(() => ({
     title: form.title || 'Your title',
     body: form.body || 'Your message will appear here.',
     is_pinned: form.is_pinned,
     published_at: new Date().toISOString(),
+    author: me.name,
+    author_avatar: me.avatar_url,
 }));
 
 const submit = () => {

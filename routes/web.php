@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\NewcomerController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorshipServiceController;
 use App\Http\Controllers\Members\MembersController;
+use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Models\Gallery;
@@ -124,6 +125,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
         Route::post('/users/{user}/reject', [UserController::class, 'reject'])->name('users.reject');
+        Route::delete('/users/{user}/avatar', [UserController::class, 'removeAvatar'])->name('users.avatar.destroy');
     });
 
     Route::middleware('permission:' . Access::MANAGE_USERS)->group(function () {
@@ -224,6 +226,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->name('profile.avatar.update');
+    Route::delete('/profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');
 });
 
 

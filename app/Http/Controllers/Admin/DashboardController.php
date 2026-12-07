@@ -36,11 +36,12 @@ class DashboardController extends Controller
             $stats['pendingUsers'] = User::pending()->count();
             $stats['approvedUsers'] = User::where('status', User::STATUS_APPROVED)->count();
             $stats['recentRequests'] = User::pending()->latest()->take(5)
-                ->get(['id', 'name', 'email', 'request_note', 'created_at'])
+                ->get(['id', 'name', 'email', 'avatar', 'request_note', 'created_at'])
                 ->map(fn (User $u) => [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
+                    'avatar_url' => $u->avatarUrl(),
                     'request_note' => $u->request_note,
                     'created_at' => $u->created_at?->diffForHumans(),
                 ]);

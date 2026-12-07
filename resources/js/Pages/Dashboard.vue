@@ -103,7 +103,7 @@ const quickActions = computed(() => [
                     <CardContent>
                         <ul v-if="stats.recentRequests.length" class="divide-y divide-border">
                             <li v-for="req in stats.recentRequests" :key="req.id" class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                                <Avatar :name="req.name" class="h-9 w-9" />
+                                <Avatar :src="req.avatar_url" :name="req.name" class="h-9 w-9" />
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-sm font-medium text-foreground">{{ req.name }}</p>
                                     <p class="truncate text-xs text-muted-foreground">{{ req.email }} · {{ req.created_at }}</p>

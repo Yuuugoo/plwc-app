@@ -77,7 +77,7 @@ const logout = () => router.post(route('logout'));
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <button type="button" class="rounded-full p-0.5 transition hover:ring-4 hover:ring-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
-                                <Avatar :name="user.name" class="h-9 w-9" />
+                                <Avatar :src="user.avatar_url" :name="user.name" class="h-9 w-9" />
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent class="w-60">

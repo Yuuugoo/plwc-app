@@ -43,6 +43,7 @@ class UserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'avatar_url' => $user->avatarUrl(),
                 'status' => $user->status,
                 'request_note' => $user->request_note,
                 'roles' => $user->roles->pluck('name'),
@@ -144,6 +145,16 @@ class UserController extends Controller
      * Nobody can reject/delete themselves, and only someone who manages
      * users can act on a super-admin.
      */
+    /** Remove someone's profile picture, e.g. if it is not suitable. */
+    public function removeAvatar(Request $request, User $user): RedirectResponse
+    {
+        $this->guardAgainstSelfOrSuperAdmin($request, $user);
+
+        $user->replaceAvatar(null);
+
+        return back()->with('success', "{$user->name}'s profile picture was removed.");
+    }
+
     private function guardAgainstSelfOrSuperAdmin(Request $request, User $user): void
     {
         abort_if($request->user()->is($user), 403, 'You cannot do this to your own account.');

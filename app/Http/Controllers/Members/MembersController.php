@@ -20,7 +20,7 @@ class MembersController extends Controller
     {
         return Inertia::render('Members/Home', [
             'worship' => ($service = WorshipService::current()) ? $this->presentService($service) : null,
-            'announcements' => Announcement::visible()->take(3)->get()->map(fn ($a) => $this->presentAnnouncement($a)),
+            'announcements' => Announcement::visible()->with('author:id,name,avatar')->take(3)->get()->map(fn ($a) => $this->presentAnnouncement($a)),
             'events' => Event::upcoming()->take(4)->get()->map->present(),
             'newcomers' => NewFriend::latest()->take(4)->get()->map(fn ($f) => $this->presentNewcomer($f)),
         ]);
@@ -29,8 +29,8 @@ class MembersController extends Controller
     public function announcements(): Response
     {
         return Inertia::render('Members/Announcements', [
-            'announcements' => Announcement::visible()->with('author:id,name')->paginate(10)
-                ->through(fn ($a) => [...$this->presentAnnouncement($a), 'author' => $a->author?->name]),
+            'announcements' => Announcement::visible()->with('author:id,name,avatar')->paginate(10)
+                ->through(fn ($a) => $this->presentAnnouncement($a)),
         ]);
     }
 
@@ -93,6 +93,8 @@ class MembersController extends Controller
             'body' => $a->body,
             'is_pinned' => $a->is_pinned,
             'published_at' => $a->published_at?->toIso8601String(),
+            'author' => $a->author?->name,
+            'author_avatar' => $a->author?->avatarUrl(),
         ];
     }
 
