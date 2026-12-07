@@ -26,6 +26,8 @@ const props = defineProps({
 const page = usePage();
 const me = computed(() => page.props.auth.user);
 const canManageUsers = computed(() => !!page.props.auth.can?.['manage users']);
+// Only a super-admin may act on another super-admin (the server enforces this too).
+const isProtected = (user) => !canManageUsers.value && user.roles.includes('super-admin');
 
 const tabs = [
     { key: 'pending', label: 'Requests' },
@@ -158,7 +160,8 @@ const createUser = () => {
                     </div>
                 </div>
 
-                <div v-if="user.id !== me.id" class="flex shrink-0 items-center gap-2 pl-[52px] sm:pl-0">
+                <p v-if="user.id !== me.id && isProtected(user)" class="shrink-0 pl-[52px] text-xs text-muted-foreground sm:pl-0">Only a Super Admin can change this account</p>
+                <div v-else-if="user.id !== me.id" class="flex shrink-0 items-center gap-2 pl-[52px] sm:pl-0">
                     <Button v-if="user.status !== 'approved'" size="sm" :disabled="busy === user.id" class="bg-emerald-600 hover:bg-emerald-700" @click="approve(user)">
                         <Loader2 v-if="busy === user.id" class="animate-spin" /><Check v-else /> Approve
                     </Button>
