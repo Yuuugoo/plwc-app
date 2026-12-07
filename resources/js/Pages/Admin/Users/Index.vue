@@ -28,6 +28,8 @@ const me = computed(() => page.props.auth.user);
 const canManageUsers = computed(() => !!page.props.auth.can?.['manage users']);
 // Only a super-admin may act on another super-admin (the server enforces this too).
 const isProtected = (user) => !canManageUsers.value && user.roles.includes('super-admin');
+// The ⋯ menu holds Change roles / Delete (super-admin only) and Revoke access (approved accounts).
+const hasMenu = (user) => canManageUsers.value || user.status === 'approved';
 
 const tabs = [
     { key: 'pending', label: 'Requests' },
@@ -166,14 +168,13 @@ const createUser = () => {
                         <Loader2 v-if="busy === user.id" class="animate-spin" /><Check v-else /> Approve
                     </Button>
                     <Button v-if="user.status === 'pending'" size="sm" variant="outline" :disabled="busy === user.id" @click="reject(user)">Reject</Button>
-                    <DropdownMenu>
+                    <DropdownMenu v-if="hasMenu(user)">
                         <DropdownMenuTrigger as-child>
                             <Button variant="ghost" size="icon" class="h-8 w-8" :aria-label="`More actions for ${user.name}`"><EllipsisVertical /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                             <DropdownMenuItem v-if="canManageUsers" @select="openRoles(user)"><ShieldCheck /> Change roles</DropdownMenuItem>
                             <DropdownMenuItem v-if="user.status === 'approved'" destructive @select="reject(user)"><UserRoundX /> Revoke access</DropdownMenuItem>
-                            <DropdownMenuItem v-if="user.status === 'rejected'" @select="approve(user)"><Check /> Approve</DropdownMenuItem>
                             <template v-if="canManageUsers">
                                 <DropdownMenuSeparator class="my-1" />
                                 <DropdownMenuItem destructive @select="destroy(user)"><Trash2 /> Delete account</DropdownMenuItem>
