@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Check, EllipsisVertical, Loader2, Search, ShieldCheck, Trash2, UserPlus, UserRoundX, Users } from 'lucide-vue-next';
+import { Check, EllipsisVertical, ImageOff, Loader2, Search, ShieldCheck, Trash2, UserPlus, UserRoundX, Users } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormField from '@/Components/Admin/FormField.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
@@ -28,8 +28,9 @@ const me = computed(() => page.props.auth.user);
 const canManageUsers = computed(() => !!page.props.auth.can?.['manage users']);
 // Only a super-admin may act on another super-admin (the server enforces this too).
 const isProtected = (user) => !canManageUsers.value && user.roles.includes('super-admin');
-// The ⋯ menu holds Change roles / Delete (super-admin only) and Revoke access (approved accounts).
-const hasMenu = (user) => canManageUsers.value || user.status === 'approved';
+// The ⋯ menu holds Change roles / Delete (super-admin only), Revoke access (approved accounts)
+// and Remove profile picture (when there is one).
+const hasMenu = (user) => canManageUsers.value || user.status === 'approved' || !!user.avatar_url;
 
 const tabs = [
     { key: 'pending', label: 'Requests' },
@@ -68,6 +69,15 @@ const reject = async (user) => {
         destructive: true,
     });
     if (ok) send('post', route('admin.users.reject', user.id), user);
+};
+const removeAvatar = async (user) => {
+    const ok = await confirm({
+        title: `Remove ${user.name}'s profile picture?`,
+        description: 'Use this if the photo is not suitable. They can upload a new one from their profile.',
+        confirmText: 'Remove picture',
+        destructive: true,
+    });
+    if (ok) send('delete', route('admin.users.avatar.destroy', user.id), user);
 };
 const destroy = async (user) => {
     const ok = await confirm({
@@ -142,7 +152,7 @@ const createUser = () => {
         <Card v-if="users.data.length" class="divide-y divide-border overflow-hidden">
             <div v-for="user in users.data" :key="user.id" class="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
                 <div class="flex min-w-0 flex-1 gap-3">
-                    <Avatar :name="user.name" />
+                    <Avatar :src="user.avatar_url" :name="user.name" />
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold text-foreground">{{ user.name }}</span>
@@ -174,6 +184,7 @@ const createUser = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                             <DropdownMenuItem v-if="canManageUsers" @select="openRoles(user)"><ShieldCheck /> Change roles</DropdownMenuItem>
+                            <DropdownMenuItem v-if="user.avatar_url" @select="removeAvatar(user)"><ImageOff /> Remove profile picture</DropdownMenuItem>
                             <DropdownMenuItem v-if="user.status === 'approved'" destructive @select="reject(user)"><UserRoundX /> Revoke access</DropdownMenuItem>
                             <template v-if="canManageUsers">
                                 <DropdownMenuSeparator class="my-1" />
