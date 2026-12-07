@@ -2,13 +2,29 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\HasApproval;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MeetingMinute extends Model
 {
-    use HasApproval;
+    use HasApproval, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'minutes';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'meeting minutes';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return $this->title;
+    }
 
     protected $fillable = ['meeting_date', 'title', 'location', 'attendees', 'discussion', 'decisions', 'action_items'];
 

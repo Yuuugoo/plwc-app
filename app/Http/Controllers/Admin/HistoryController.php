@@ -7,6 +7,7 @@ use App\Models\HistoryMilestone;
 use App\Models\HistoryPhoto;
 use App\Models\HistoryPhotoGroup;
 use App\Models\SiteSetting;
+use App\Support\Activity;
 use App\Support\Images;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,7 @@ class HistoryController extends Controller
             'history.description' => $data['description'] ?? '',
             'history.story' => $data['story'] ?? '',
         ]);
+        Activity::log('history', 'updated', 'Edited the church history page text');
 
         return back()->with('success', 'Page text saved.');
     }
@@ -81,6 +83,7 @@ class HistoryController extends Controller
                 ]);
             }
         });
+        Activity::log('history', 'updated', 'Edited the church history timeline');
 
         return back()->with('success', 'Timeline saved.');
     }
@@ -134,6 +137,7 @@ class HistoryController extends Controller
         }
 
         $count = count($request->file('images'));
+        Activity::log('history', 'created', ($count === 1 ? 'Added a photo' : "Added {$count} photos")." to history group “{$group->title}”", $group);
 
         return back()->with('success', $count === 1 ? 'Photo added.' : "{$count} photos added.");
     }
@@ -149,6 +153,9 @@ class HistoryController extends Controller
         if ((int) $data['group_id'] !== $photo->history_photo_group_id) {
             $photo->history_photo_group_id = $data['group_id'];
             $photo->position = (int) HistoryPhoto::where('history_photo_group_id', $data['group_id'])->max('position') + 1;
+        }
+        if ($photo->isDirty(['caption', 'history_photo_group_id'])) {
+            Activity::log('history', 'updated', 'Edited a history photo in “'.($photo->group?->title ?? 'a group').'”', $photo);
         }
         $photo->save();
 
@@ -166,6 +173,7 @@ class HistoryController extends Controller
     public function destroyPhoto(HistoryPhoto $photo): RedirectResponse
     {
         $photo->delete(); // file removed by the model
+        Activity::log('history', 'deleted', 'Deleted a history photo from “'.($photo->group?->title ?? 'a group').'”');
 
         return back()->with('success', 'Photo deleted.');
     }

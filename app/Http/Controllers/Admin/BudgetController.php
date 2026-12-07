@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BudgetLine;
 use App\Models\BudgetYear;
+use App\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -159,8 +160,11 @@ class BudgetController extends Controller
             $budget->notes = $notes;
             $budget->updated_by = $request->user()->id;
             $budget->markNeedsReview();
-            $budget->save();
+            // Logged below as one entry, whether rows, notes or both changed.
+            $budget->saveQuietly();
         });
+
+        Activity::log('budget', 'updated', "Edited budget “{$budget->year}”", $budget);
 
         return back()->with('success', $wasApproved ? 'Budget saved and sent back for review.' : 'Budget saved.');
     }

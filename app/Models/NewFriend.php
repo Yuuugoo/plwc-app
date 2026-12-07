@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Support\Images;
@@ -9,7 +10,22 @@ use Illuminate\Support\Facades\Storage;
 
 class NewFriend extends Model
 {
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'newcomers';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'newcomer';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return $this->name;
+    }
 
     public const AVATAR_DIRECTORY = 'friend_avatars';
 

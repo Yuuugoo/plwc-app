@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Support\Images;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,7 +10,22 @@ use Illuminate\Database\Eloquent\Model;
 
 class Event extends Model
 {
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'events';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'event';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return $this->title;
+    }
 
     public const IMAGE_DIRECTORY = 'event_covers';
 

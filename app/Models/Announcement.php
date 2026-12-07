@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Announcement extends Model
 {
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'announcements';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'announcement';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return $this->title;
+    }
 
     protected $fillable = ['title', 'body', 'is_pinned', 'published_at', 'expires_at'];
 

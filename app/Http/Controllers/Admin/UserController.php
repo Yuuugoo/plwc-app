@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -77,6 +78,8 @@ class UserController extends Controller
             $user->assignRole(Access::MEMBER);
         }
 
+        Activity::log('accounts', 'approved', "Approved the account request of {$user->name}", $user);
+
         return back()->with('success', "{$user->name} can now sign in.");
     }
 
@@ -89,6 +92,8 @@ class UserController extends Controller
             'approved_at' => null,
             'approved_by' => null,
         ])->save();
+
+        Activity::log('accounts', 'rejected', "Rejected the account of {$user->name}", $user);
 
         return back()->with('success', "{$user->name}'s account request was rejected.");
     }
@@ -114,6 +119,8 @@ class UserController extends Controller
         ])->save();
         $user->syncRoles([$validated['role']]);
 
+        Activity::log('accounts', 'created', "Created an account for {$user->name} as ".Access::roleLabels()[$validated['role']], $user);
+
         return back()->with('success', "Account created for {$user->name}.");
     }
 
@@ -127,7 +134,18 @@ class UserController extends Controller
             'roles.*' => ['string', Rule::in(array_keys(Access::roleLabels()))],
         ]);
 
+        $before = $user->getRoleNames()->all();
         $user->syncRoles($validated['roles'] ?? []);
+        $after = $user->getRoleNames()->all();
+
+        if ($before != $after) {
+            $labels = fn (array $roles) => $roles
+                ? implode(', ', array_map(fn ($r) => Access::roleLabels()[$r] ?? $r, $roles))
+                : 'no role';
+            Activity::log('accounts', 'roles_changed',
+                "Changed {$user->name}'s role from {$labels($before)} to {$labels($after)}", $user,
+                ['from' => $before, 'to' => $after]);
+        }
 
         return back()->with('success', "Roles updated for {$user->name}.");
     }
@@ -137,6 +155,8 @@ class UserController extends Controller
         $this->guardAgainstSelfOrSuperAdmin($request, $user);
 
         $user->delete();
+
+        Activity::log('accounts', 'deleted', "Deleted the account of {$user->name} ({$user->email})");
 
         return back()->with('success', "{$user->name}'s account was deleted.");
     }
@@ -151,6 +171,8 @@ class UserController extends Controller
         $this->guardAgainstSelfOrSuperAdmin($request, $user);
 
         $user->replaceAvatar(null);
+
+        Activity::log('accounts', 'avatar_removed', "Removed {$user->name}'s profile picture", $user);
 
         return back()->with('success', "{$user->name}'s profile picture was removed.");
     }

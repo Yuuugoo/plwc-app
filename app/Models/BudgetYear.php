@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\HasApproval;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BudgetYear extends Model
 {
-    use HasApproval;
+    use HasApproval, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'budget';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'budget';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return (string) $this->year;
+    }
 
     protected $fillable = ['year', 'notes'];
 

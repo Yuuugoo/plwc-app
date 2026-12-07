@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\Activity;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -53,6 +54,9 @@ class LoginRequest extends FormRequest
         $user = Auth::user();
         if (! $user->isApproved()) {
             Auth::guard('web')->logout();
+            Activity::log('sign-in', 'sign_in_blocked', $user->status === 'rejected'
+                ? 'Tried to sign in, but the account request was rejected'
+                : 'Tried to sign in, but the account is still waiting for approval', $user, by: $user);
 
             throw ValidationException::withMessages([
                 'email' => $user->status === 'rejected'

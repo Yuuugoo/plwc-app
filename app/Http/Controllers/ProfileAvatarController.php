@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Support\Images;
+use App\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -22,6 +22,7 @@ class ProfileAvatarController extends Controller
         ]);
 
         $request->user()->replaceAvatar($request->file('avatar'));
+        Activity::log('accounts', 'avatar_changed', 'Changed their profile picture', $request->user());
 
         return back()->with('success', 'Profile picture updated.');
     }
@@ -29,6 +30,7 @@ class ProfileAvatarController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $request->user()->replaceAvatar(null);
+        Activity::log('accounts', 'avatar_removed', 'Removed their profile picture', $request->user());
 
         return back()->with('success', 'Profile picture removed.');
     }

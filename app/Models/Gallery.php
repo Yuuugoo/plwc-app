@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Support\Images;
@@ -9,7 +10,22 @@ use Illuminate\Support\Facades\Storage;
 
 class Gallery extends Model
 {
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    public function activityArea(): string
+    {
+        return 'gallery';
+    }
+
+    public function activityNoun(): string
+    {
+        return 'gallery album';
+    }
+
+    public function activityLabel(): ?string
+    {
+        return $this->event_name;
+    }
 
     /** Uploaded photos are stored on the "public" disk in this folder. */
     public const IMAGE_DIRECTORY = 'event_images';
