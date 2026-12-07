@@ -118,6 +118,21 @@ class AccountApprovalTest extends TestCase
         $this->assertTrue($super->fresh()->isApproved());
     }
 
+    public function test_no_officer_can_revoke_or_delete_a_super_admin(): void
+    {
+        $super = $this->userWithRole(Access::SUPER_ADMIN);
+
+        foreach ([Access::ADMIN, Access::PRESIDENT, Access::VICE_PRESIDENT] as $role) {
+            $officer = $this->userWithRole($role);
+            $this->actingAs($officer)->post(route('admin.users.reject', $super))->assertForbidden();
+            $this->actingAs($officer)->delete(route('admin.users.destroy', $super))->assertForbidden();
+            $this->actingAs($officer)->put(route('admin.users.roles', $super), ['roles' => []])->assertForbidden();
+        }
+
+        $this->assertTrue($super->fresh()->isApproved());
+        $this->assertTrue($super->fresh()->hasRole(Access::SUPER_ADMIN));
+    }
+
     public function test_users_cannot_change_their_own_roles_or_reject_themselves(): void
     {
         $super = $this->userWithRole(Access::SUPER_ADMIN);
