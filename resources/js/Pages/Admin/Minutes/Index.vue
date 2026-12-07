@@ -15,6 +15,25 @@ const props = defineProps({ minutes: Object, filters: Object, needsReviewCount: 
 
 const canWrite = computed(() => !!usePage().props.auth.can['write notes']);
 
+// Empty-page wording: reviewers (president / VP) can't create minutes, so tell them what to expect.
+const emptyTitle = computed(() => {
+    if (props.filters.search) return 'No minutes match';
+    if (props.filters.status === 'needs_review') return canWrite.value ? 'Nothing waiting for approval' : 'Nothing waiting for your review';
+    if (props.filters.status === 'approved') return 'No approved minutes yet';
+    return 'No meeting minutes yet';
+});
+const emptyText = computed(() => {
+    if (props.filters.search) return 'Try a different search.';
+    if (canWrite.value) {
+        return props.filters.status === 'all'
+            ? 'Write up a meeting. The president or vice president reviews and approves it.'
+            : '';
+    }
+    return props.filters.status === 'approved'
+        ? 'Minutes appear here once you or the vice president approve them.'
+        : "When the secretary writes up a meeting, it appears here for you to review and approve. You'll see a count in the menu when something is waiting.";
+});
+
 const search = ref(props.filters.search);
 let timer;
 watch(search, (value) => {
@@ -76,7 +95,8 @@ const tabHref = (key) => route('admin.minutes.index', { status: key === 'all' ? 
         </Card>
         <Card v-else class="flex flex-col items-center px-6 py-16 text-center">
             <span class="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><NotebookPen class="h-6 w-6" /></span>
-            <p class="mt-4 font-semibold text-foreground">{{ filters.search || filters.status !== 'all' ? 'No minutes match' : 'No meeting minutes yet' }}</p>
+            <p class="mt-4 font-semibold text-foreground">{{ emptyTitle }}</p>
+            <p v-if="emptyText" class="mt-1 max-w-sm text-sm text-muted-foreground">{{ emptyText }}</p>
             <Button v-if="canWrite && !filters.search && filters.status === 'all'" as-child class="mt-5"><Link :href="route('admin.minutes.create')"><Plus /> New minutes</Link></Button>
         </Card>
 
