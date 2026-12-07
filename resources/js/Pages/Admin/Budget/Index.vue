@@ -15,6 +15,9 @@ import { formatMoney } from '@/Support/budget';
 const props = defineProps({ years: Array, suggestedYear: Number });
 
 const canEdit = computed(() => !!usePage().props.auth.can['edit budget']);
+const emptyText = computed(() => canEdit.value
+    ? 'Start a sheet for the year. It comes with common church lines you can rename or remove.'
+    : "The treasurer hasn't started a budget yet. When they save one, it appears here for you to review and approve. You'll see a count in the menu when something is waiting.");
 
 const open = ref(false);
 const form = useForm({ year: props.suggestedYear, copy_from: props.years[0]?.year ?? '' });
@@ -69,7 +72,7 @@ const net = (y) => y.totals.income.actual - y.totals.expense.actual;
             <span class="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary"><Wallet class="h-6 w-6" /></span>
             <p class="mt-4 font-semibold text-foreground">No budget sheets yet</p>
             <p class="mt-1 max-w-sm text-sm text-muted-foreground">
-                {{ canEdit ? 'Start a sheet for the year. It comes with common church lines you can rename or remove.' : 'The treasurer hasn\'t started a budget yet.' }}
+                {{ emptyText }}
             </p>
             <Button v-if="canEdit" class="mt-5" @click="open = true"><Plus /> New budget year</Button>
         </Card>
