@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { ChevronRight, Music } from 'lucide-vue-next';
 import MembersLayout from '@/Layouts/MembersLayout.vue';
 import WorshipFlow from '@/Components/Members/WorshipFlow.vue';
+import MinistryList from '@/Components/Members/MinistryList.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import { Badge } from '@/Components/ui/badge';
 import { dateBadge, formatDay } from '@/lib/dates';
@@ -29,8 +30,12 @@ defineProps({
                 </p>
             </div>
             <div class="p-3 sm:p-4">
-                <WorshipFlow :items="current.items" />
+                <WorshipFlow :items="current.items" class="p-2" />
                 <p v-if="current.notes" class="mx-2 mt-3 whitespace-pre-line rounded-lg bg-muted px-3 py-2 text-sm text-foreground/90">{{ current.notes }}</p>
+            </div>
+            <div v-if="current.ministries.length || current.ministry_blocks.length" class="border-t border-border p-4 sm:p-5">
+                <h2 class="mb-2 text-lg font-bold text-foreground">Ministry announcement</h2>
+                <MinistryList :ministries="current.ministries" :blocks="current.ministry_blocks" />
             </div>
         </section>
         <div v-else class="mt-8 rounded-xl border border-dashed border-border bg-white px-6 py-16 text-center">

@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 import MembersLayout from '@/Layouts/MembersLayout.vue';
 import WorshipFlow from '@/Components/Members/WorshipFlow.vue';
+import MinistryList from '@/Components/Members/MinistryList.vue';
 import { formatDay } from '@/lib/dates';
 
 defineProps({ service: Object });
@@ -23,8 +24,14 @@ defineProps({ service: Object });
         </p>
 
         <div class="mt-8 rounded-2xl border border-border bg-white p-3 sm:p-4">
-            <WorshipFlow :items="service.items" />
+            <WorshipFlow :items="service.items" class="p-2" />
         </div>
+        <section v-if="service.ministries.length || service.ministry_blocks.length" class="mt-8">
+            <h2 class="mb-3 text-xl font-bold text-foreground">Ministry announcement</h2>
+            <div class="rounded-2xl border border-border bg-white p-4 sm:p-5">
+                <MinistryList :ministries="service.ministries" :blocks="service.ministry_blocks" />
+            </div>
+        </section>
         <p v-if="service.notes" class="mt-4 whitespace-pre-line rounded-xl bg-white p-4 text-sm text-foreground/90 ring-1 ring-border">{{ service.notes }}</p>
     </MembersLayout>
 </template>

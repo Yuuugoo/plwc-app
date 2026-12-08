@@ -164,6 +164,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'permission:' . Acce
 
     Route::middleware('permission:' . Access::MANAGE_WORSHIP)->group(function () {
         Route::resource('worship', WorshipServiceController::class)->except('show');
+        Route::get('worship/{worship}/poster', [WorshipServiceController::class, 'poster'])->name('worship.poster');
+        Route::post('worship-backgrounds', [WorshipServiceController::class, 'storeBackground'])->name('worship.backgrounds.store');
+        Route::delete('worship-backgrounds/{background}', [WorshipServiceController::class, 'destroyBackground'])->name('worship.backgrounds.destroy');
     });
 
     Route::middleware('permission:' . Access::MANAGE_EVENTS)->group(function () {

@@ -3,17 +3,25 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PosterBackground;
 use App\Models\WorshipService;
+use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Weekly worship flow (songs, readings, sermon…). Requires "manage worship". */
+/**
+ * Weekly worship flow and ministry announcement (who serves where), plus the
+ * poster page that saves both as PNG images. Requires "manage worship".
+ */
 class WorshipServiceController extends Controller
 {
     public const MAX_ITEMS = 40;
+    public const MAX_MINISTRIES = 40;
+    public const MAX_BLOCKS = 8;
+    public const MAX_BACKGROUND_KB = 8192;
 
     public function index(): Response
     {
@@ -25,7 +33,8 @@ class WorshipServiceController extends Controller
                 'service_date' => $s->service_date->toDateString(),
                 'title' => $s->title,
                 'leader' => $s->leader,
-                'song_count' => collect($s->items)->where('type', 'song')->count(),
+                'song_count' => count($s->songTitles()),
+                'ministry_count' => count($s->ministries ?? []),
                 'item_count' => count($s->items ?? []),
                 'is_upcoming' => $s->service_date->gte(today()),
             ]);
@@ -46,6 +55,7 @@ class WorshipServiceController extends Controller
             ] : null,
             'copiedFrom' => $source?->service_date->toFormattedDateString(),
             'itemTypes' => WorshipService::ITEM_TYPES,
+            'defaults' => $source ? null : self::defaults(),
             'nextSunday' => (today()->isSunday() ? today() : today()->next('Sunday'))->toDateString(),
         ]);
     }
@@ -65,6 +75,7 @@ class WorshipServiceController extends Controller
             'service' => $this->present($worship),
             'copiedFrom' => null,
             'itemTypes' => WorshipService::ITEM_TYPES,
+            'defaults' => null,
             'nextSunday' => null,
         ]);
     }
@@ -83,6 +94,40 @@ class WorshipServiceController extends Controller
         return back()->with('success', 'Worship flow deleted.');
     }
 
+    /** Poster page: preview the flow and ministry announcement, then save them as PNG. */
+    public function poster(WorshipService $worship): Response
+    {
+        return Inertia::render('Admin/Worship/Poster', [
+            'service' => $this->present($worship),
+            'backgrounds' => PosterBackground::latest()->get()->map->present(),
+        ]);
+    }
+
+    public function storeBackground(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:80'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_BACKGROUND_KB],
+        ], [
+            'image.mimes' => 'Use a JPG, PNG or WebP image.',
+            'image.max' => 'The image must be 8 MB or smaller.',
+        ]);
+
+        $background = PosterBackground::create([
+            'name' => ($data['name'] ?? null) ?: pathinfo($request->file('image')->getClientOriginalName(), PATHINFO_FILENAME),
+            'path' => Images::store($request->file('image'), PosterBackground::IMAGE_DIRECTORY, 2400, thumbnail: false),
+        ]);
+
+        return back()->with('success', "Background “{$background->name}” added.");
+    }
+
+    public function destroyBackground(PosterBackground $background): RedirectResponse
+    {
+        $background->delete();
+
+        return back()->with('success', 'Background deleted.');
+    }
+
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
@@ -92,26 +137,78 @@ class WorshipServiceController extends Controller
             'leader' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
+            'items.*.section' => ['required', Rule::in(WorshipService::SECTIONS)],
+            'items.*.label' => ['required', 'string', 'max:80'],
             'items.*.type' => ['required', Rule::in(array_keys(WorshipService::ITEM_TYPES))],
-            'items.*.title' => ['required', 'string', 'max:150'],
-            'items.*.detail' => ['nullable', 'string', 'max:150'],
+            'items.*.value' => ['nullable', 'string', 'max:300'],
+            'items.*.note' => ['nullable', 'string', 'max:150'],
             'items.*.link' => ['nullable', 'url:https,http', 'max:500'],
+            'ministries' => ['nullable', 'array', 'max:'.self::MAX_MINISTRIES],
+            'ministries.*.role' => ['required', 'string', 'max:60'],
+            'ministries.*.people' => ['nullable', 'string', 'max:200'],
+            'ministry_blocks' => ['nullable', 'array', 'max:'.self::MAX_BLOCKS],
+            'ministry_blocks.*.title' => ['required', 'string', 'max:60'],
+            'ministry_blocks.*.body' => ['nullable', 'string', 'max:300'],
+            'ministry_blocks.*.note' => ['nullable', 'string', 'max:150'],
         ], [
             'items.required' => 'Add at least one item to the flow.',
             'items.min' => 'Add at least one item to the flow.',
-            'items.*.title.required' => 'Each item needs a title.',
+            'items.*.label.required' => 'Each item needs a name, e.g. Praise.',
             'items.*.link.url' => 'Links must start with https://',
+            'ministries.*.role.required' => 'Each ministry row needs a role, e.g. Emcee.',
+            'ministry_blocks.*.title.required' => 'Each extra section needs a title, e.g. Cleaners.',
         ]);
 
         // Keep only known keys so nothing unexpected ends up in the JSON.
-        $data['items'] = array_map(fn ($item) => [
-            'type' => $item['type'],
-            'title' => $item['title'],
-            'detail' => $item['detail'] ?? null,
-            'link' => $item['link'] ?? null,
-        ], array_values($data['items']));
+        $clean = fn (array $rows, array $keys) => array_map(
+            fn ($row) => collect($keys)->mapWithKeys(fn ($k) => [$k => ($row[$k] ?? null) === '' ? null : ($row[$k] ?? null)])->all(),
+            array_values($rows),
+        );
+        $data['items'] = $clean($data['items'], ['section', 'label', 'type', 'value', 'note', 'link']);
+        $data['ministries'] = $clean($data['ministries'] ?? [], ['role', 'people']);
+        $data['ministry_blocks'] = $clean($data['ministry_blocks'] ?? [], ['title', 'body', 'note']);
 
         return $data;
+    }
+
+    /** Starting point for a brand-new service, following the church's usual Sunday. @return array<string, mixed> */
+    public static function defaults(): array
+    {
+        $item = fn ($section, $label, $type = 'text') => ['section' => $section, 'label' => $label, 'type' => $type, 'value' => null, 'note' => null, 'link' => null];
+
+        return [
+            'items' => [
+                $item('before', 'Opening Prayer'),
+                $item('before', 'Before Bible Study', 'song'),
+                $item('before', 'Lake-wood Church Principle'),
+                $item('before', 'After Bible Study', 'song'),
+                $item('main', 'Praise', 'song'),
+                $item('main', 'Opening Prayer', 'scripture'),
+                $item('main', 'Praise', 'song'),
+                $item('main', "Apostle's Creed"),
+                $item('main', 'Praise', 'song'),
+                $item('main', 'Congregational Prayer'),
+                $item('main', 'Performance'),
+                $item('main', 'Bible Reading', 'scripture'),
+                $item('main', 'Praise', 'song'),
+                $item('main', 'Sermon'),
+                $item('main', 'Praise & Pray', 'song'),
+                $item('main', 'Offering & Prayer', 'song'),
+                $item('main', 'Praise', 'song'),
+                $item('main', 'Benediction', 'scripture'),
+                $item('main', 'Praise', 'song'),
+                $item('main', 'Announcement'),
+            ],
+            'ministries' => array_map(fn ($role) => ['role' => $role, 'people' => null], [
+                'Emcee', 'Translators', 'Congregational Prayer', 'Powerpoint', 'Offering', 'Announcement',
+                'Bible Study Opening Prayer', 'Bible Study Closing Prayer', 'Lazer & Lunch Prayer', 'Principles', 'Sermon',
+                'Main Guitarist', 'Main Pianist', 'Back up Pianist', 'Backup Guitarists', 'Singers', 'Uniform',
+            ]),
+            'ministry_blocks' => [
+                ['title' => 'Performances', 'body' => null, 'note' => null],
+                ['title' => 'Cleaners', 'body' => null, 'note' => null],
+            ],
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -124,6 +221,8 @@ class WorshipServiceController extends Controller
             'leader' => $s->leader,
             'notes' => $s->notes,
             'items' => $s->items ?? [],
+            'ministries' => $s->ministries ?? [],
+            'ministry_blocks' => $s->ministry_blocks ?? [],
         ];
     }
 }

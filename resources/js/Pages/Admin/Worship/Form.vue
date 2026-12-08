@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, Copy, Loader2, Plus, Trash2 } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, Copy, ImageDown, Loader2, Plus, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormField from '@/Components/Admin/FormField.vue';
 import { Button } from '@/Components/ui/button';
@@ -9,63 +9,74 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Input } from '@/Components/ui/input';
 import { NativeSelect } from '@/Components/ui/native-select';
 import { Textarea } from '@/Components/ui/textarea';
-import { itemStyle } from '@/Support/worship';
+import { letter } from '@/Support/worship';
 import { formatDay } from '@/lib/dates';
 
 const props = defineProps({
     service: { type: Object, default: null },
     copiedFrom: { type: String, default: null },
     itemTypes: { type: Object, required: true },
+    defaults: { type: Object, default: null },
     nextSunday: { type: String, default: null },
 });
 
 const editing = computed(() => !!props.service?.id);
+const start = props.service ?? props.defaults ?? {};
 
 // A stable key per row so Vue keeps inputs in place while reordering.
 let nextKey = 0;
-const withKey = (item) => ({ detail: '', link: '', ...item, _key: nextKey++ });
+const keyed = (row) => ({ ...row, _key: nextKey++ });
+const blankItem = (section) => ({ section, label: '', type: 'text', value: '', note: '', link: '' });
 
 const form = useForm({
     service_date: props.service?.service_date ?? props.nextSunday ?? '',
     title: props.service?.title ?? '',
     leader: props.service?.leader ?? '',
     notes: props.service?.notes ?? '',
-    items: (props.service?.items ?? [
-        { type: 'song', title: '' },
-        { type: 'prayer', title: 'Opening prayer' },
-        { type: 'scripture', title: '' },
-        { type: 'sermon', title: '' },
-        { type: 'offering', title: 'Offering' },
-    ]).map(withKey),
+    before: (start.items ?? []).filter((i) => i.section === 'before').map((i) => keyed({ ...blankItem('before'), ...i })),
+    main: (start.items ?? []).filter((i) => i.section !== 'before').map((i) => keyed({ ...blankItem('main'), ...i })),
+    ministries: (start.ministries ?? []).map((m) => keyed({ role: '', people: '', ...m })),
+    ministry_blocks: (start.ministry_blocks ?? []).map((b) => keyed({ title: '', body: '', note: '', ...b })),
 });
 
-const placeholders = {
-    song: { title: 'Song title', detail: 'Key or artist, e.g. Key of G' },
-    prayer: { title: 'e.g. Opening prayer', detail: 'Who will pray' },
-    scripture: { title: 'e.g. John 3:16-18', detail: 'Reader' },
-    sermon: { title: 'Sermon title', detail: 'Speaker' },
-    offering: { title: 'Offering', detail: '' },
-    announcements: { title: 'Announcements', detail: '' },
-    other: { title: 'Title', detail: 'Details' },
+const placeholder = {
+    song: 'Song titles, e.g. Dakila ang Panginoon',
+    scripture: 'e.g. Isaias 53:4-6',
+    text: 'Who, e.g. Denise (optional)',
 };
-const placeholder = (type, field) => placeholders[type]?.[field] ?? '';
 
-const add = (type) => form.items.push(withKey({ type, title: type === 'offering' ? 'Offering' : type === 'announcements' ? 'Announcements' : '' }));
-const remove = (index) => form.items.splice(index, 1);
-const move = (index, delta) => {
+const remove = (list, index) => list.splice(index, 1);
+const move = (list, index, delta) => {
     const target = index + delta;
-    if (target < 0 || target >= form.items.length) return;
-    const [item] = form.items.splice(index, 1);
-    form.items.splice(target, 0, item);
+    if (target < 0 || target >= list.length) return;
+    const [row] = list.splice(index, 1);
+    list.splice(target, 0, row);
 };
-const itemError = (index, field) => form.errors[`items.${index}.${field}`];
+
+// Server errors use the combined items list: before-items first, then the main ones.
+const itemError = (section, index, field) => {
+    const offset = section === 'before' ? 0 : form.before.length;
+    return form.errors[`items.${offset + index}.${field}`];
+};
+const itemsError = computed(() => form.errors.items);
 
 const submit = () => {
-    form.transform((data) => ({ ...data, items: data.items.map(({ _key, ...item }) => item) }));
+    const strip = (rows) => rows.map(({ _key, ...row }) => row);
+    form.transform(({ before, main, ...data }) => ({
+        ...data,
+        items: [...strip(before), ...strip(main)],
+        ministries: strip(data.ministries),
+        ministry_blocks: strip(data.ministry_blocks),
+    }));
     editing.value
         ? form.put(route('admin.worship.update', props.service.id), { preserveScroll: true })
         : form.post(route('admin.worship.store'), { preserveScroll: true });
 };
+
+const sections = [
+    { key: 'before', title: 'Before the service', description: 'Short list at the top, e.g. Opening Prayer and the Bible study songs.' },
+    { key: 'main', title: 'Order of service', description: 'Lettered A, B, C… in this order. Songs show in gold with 🎶, Bible passages in purple.' },
+];
 </script>
 
 <template>
@@ -73,12 +84,16 @@ const submit = () => {
         :title="editing ? 'Edit worship flow' : 'New worship flow'"
         :breadcrumbs="[{ label: 'Worship flow', href: route('admin.worship.index') }, { label: editing ? formatDay(service.service_date) : 'New' }]"
     >
+        <template v-if="editing" #actions>
+            <Button as-child variant="outline"><Link :href="route('admin.worship.poster', service.id)"><ImageDown /> Save as PNG</Link></Button>
+        </template>
+
         <div v-if="copiedFrom" class="mb-6 flex items-center gap-2 rounded-lg border border-indigo-200 bg-accent px-4 py-3 text-sm text-accent-foreground">
             <Copy class="h-4 w-4" /> Started from the {{ copiedFrom }} service. Change the date and anything that's different.
         </div>
 
         <form class="grid gap-6 lg:grid-cols-3" @submit.prevent="submit">
-            <Card class="lg:self-start">
+            <Card class="lg:sticky lg:top-24 lg:self-start">
                 <CardHeader><CardTitle>Service</CardTitle></CardHeader>
                 <CardContent class="space-y-5">
                     <FormField label="Date" for="service_date" :error="form.errors.service_date">
@@ -97,49 +112,75 @@ const submit = () => {
             </Card>
 
             <div class="space-y-6 lg:col-span-2">
-                <Card>
+                <p v-if="itemsError" class="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-destructive">{{ itemsError }}</p>
+
+                <Card v-for="section in sections" :key="section.key">
                     <CardHeader>
-                        <CardTitle>Order of service</CardTitle>
-                        <CardDescription>Members see the items in this order. Links (e.g. YouTube or lyrics) open in a new tab.</CardDescription>
+                        <CardTitle>{{ section.title }}</CardTitle>
+                        <CardDescription>{{ section.description }}</CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-3">
-                        <p v-if="form.errors.items" class="text-sm font-medium text-destructive">{{ form.errors.items }}</p>
-
-                        <ol class="space-y-3">
-                            <li v-for="(item, index) in form.items" :key="item._key" class="rounded-xl border border-border bg-white p-3 sm:p-4">
-                                <div class="flex items-center gap-2">
-                                    <span :class="['flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', itemStyle(item.type).tone]">
-                                        <component :is="itemStyle(item.type).icon" class="h-4 w-4" />
-                                    </span>
-                                    <span class="w-5 text-sm font-semibold text-muted-foreground">{{ index + 1 }}.</span>
-                                    <NativeSelect v-model="item.type" class="h-9 min-w-0 flex-1 sm:max-w-[13rem]" :aria-label="`Type of item ${index + 1}`">
+                        <ol class="space-y-2">
+                            <li v-for="(item, index) in form[section.key]" :key="item._key" class="rounded-xl border border-border bg-white p-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="w-7 shrink-0 text-center text-sm font-bold text-primary">{{ section.key === 'main' ? letter(index) + '.' : '✌' }}</span>
+                                    <Input v-model="item.label" required maxlength="80" placeholder="e.g. Praise" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of ${section.title} item ${index + 1}`" />
+                                    <NativeSelect v-model="item.type" class="h-9 w-40 shrink-0" :aria-label="`What follows item ${index + 1}`">
                                         <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
                                     </NativeSelect>
                                     <div class="ml-auto flex shrink-0 items-center">
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move item ${index + 1} up`" @click="move(index, -1)"><ArrowUp /></Button>
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.items.length - 1" :aria-label="`Move item ${index + 1} down`" @click="move(index, 1)"><ArrowDown /></Button>
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove item ${index + 1}`" @click="remove(index)"><Trash2 /></Button>
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move item ${index + 1} up`" @click="move(form[section.key], index, -1)"><ArrowUp /></Button>
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form[section.key].length - 1" :aria-label="`Move item ${index + 1} down`" @click="move(form[section.key], index, 1)"><ArrowDown /></Button>
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove item ${index + 1}`" @click="remove(form[section.key], index)"><Trash2 /></Button>
                                     </div>
                                 </div>
-                                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                                <p v-if="itemError(section.key, index, 'label')" class="mt-1 pl-9 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'label') }}</p>
+                                <div class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets (optional)" :aria-label="`Note for item ${index + 1}`" />
                                     <div>
-                                        <Input v-model="item.title" required maxlength="150" :placeholder="placeholder(item.type, 'title')" :aria-label="`Title of item ${index + 1}`" />
-                                        <p v-if="itemError(index, 'title')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'title') }}</p>
-                                    </div>
-                                    <Input v-model="item.detail" maxlength="150" :placeholder="placeholder(item.type, 'detail') || 'Details (optional)'" :aria-label="`Details of item ${index + 1}`" />
-                                    <div class="sm:col-span-2">
                                         <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional), e.g. https://youtu.be/…" :aria-label="`Link for item ${index + 1}`" />
-                                        <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
+                                        <p v-if="itemError(section.key, index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'link') }}</p>
                                     </div>
                                 </div>
                             </li>
                         </ol>
+                        <Button type="button" variant="outline" size="sm" @click="form[section.key].push(keyed(blankItem(section.key)))"><Plus /> Add item</Button>
+                    </CardContent>
+                </Card>
 
-                        <div class="flex flex-wrap gap-2 pt-1">
-                            <span class="w-full text-xs font-medium text-muted-foreground">Add:</span>
-                            <Button v-for="(label, value) in itemTypes" :key="value" type="button" variant="outline" size="sm" @click="add(value)">
-                                <Plus /> {{ label }}
-                            </Button>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Ministry announcement</CardTitle>
+                        <CardDescription>Who serves where this Sunday. Leave a name empty to show a dash.</CardDescription>
+                    </CardHeader>
+                    <CardContent class="space-y-3">
+                        <ul class="space-y-2">
+                            <li v-for="(m, index) in form.ministries" :key="m._key" class="flex flex-wrap items-start gap-2">
+                                <div class="min-w-0 flex-1 basis-40">
+                                    <Input v-model="m.role" required maxlength="60" placeholder="Role, e.g. Emcee" class="h-9" :aria-label="`Ministry role ${index + 1}`" />
+                                    <p v-if="form.errors[`ministries.${index}.role`]" class="mt-1 text-xs font-medium text-destructive">{{ form.errors[`ministries.${index}.role`] }}</p>
+                                </div>
+                                <Input v-model="m.people" maxlength="200" placeholder="Name(s), e.g. Angeline" class="h-9 min-w-0 flex-[2] basis-52" :aria-label="`People for ${m.role || 'role ' + (index + 1)}`" />
+                                <div class="flex shrink-0 items-center">
+                                    <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move ${m.role || 'row'} up`" @click="move(form.ministries, index, -1)"><ArrowUp /></Button>
+                                    <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.ministries.length - 1" :aria-label="`Move ${m.role || 'row'} down`" @click="move(form.ministries, index, 1)"><ArrowDown /></Button>
+                                    <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove ${m.role || 'row'}`" @click="remove(form.ministries, index)"><Trash2 /></Button>
+                                </div>
+                            </li>
+                        </ul>
+                        <Button type="button" variant="outline" size="sm" @click="form.ministries.push(keyed({ role: '', people: '' }))"><Plus /> Add role</Button>
+
+                        <div class="space-y-3 border-t border-border pt-4">
+                            <p class="text-sm font-medium text-foreground">Extra sections <span class="font-normal text-muted-foreground">e.g. Performances, Cleaners</span></p>
+                            <div v-for="(b, index) in form.ministry_blocks" :key="b._key" class="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-[1fr_auto]">
+                                <Input v-model="b.title" required maxlength="60" placeholder="Title, e.g. Cleaners" class="h-9 font-semibold" :aria-label="`Section title ${index + 1}`" />
+                                <Button type="button" variant="ghost" size="icon" class="h-9 w-9 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove ${b.title || 'section'}`" @click="remove(form.ministry_blocks, index)"><Trash2 /></Button>
+                                <Input v-model="b.body" maxlength="300" placeholder="e.g. College 3 & 4 | Tambourine/Maracas Team B" class="sm:col-span-2" :aria-label="`Text for ${b.title || 'section'}`" />
+                                <Input v-model="b.note" maxlength="150" placeholder="Small note (optional), e.g. Next: Youth B (December 13)" class="sm:col-span-2" :aria-label="`Small note for ${b.title || 'section'}`" />
+                                <p v-if="form.errors[`ministry_blocks.${index}.title`]" class="text-xs font-medium text-destructive sm:col-span-2">{{ form.errors[`ministry_blocks.${index}.title`] }}</p>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" @click="form.ministry_blocks.push(keyed({ title: '', body: '', note: '' }))"><Plus /> Add section</Button>
                         </div>
                     </CardContent>
                 </Card>

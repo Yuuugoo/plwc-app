@@ -1,6 +1,6 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
-import { Copy, EllipsisVertical, Music, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { Copy, EllipsisVertical, ImageDown, Music, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import { Badge } from '@/Components/ui/badge';
@@ -23,7 +23,7 @@ const destroy = async (service) => {
 </script>
 
 <template>
-    <AuthenticatedLayout title="Worship flow" description="Songs and order of service for each Sunday, shown to members.">
+    <AuthenticatedLayout title="Worship flow" description="Order of service and ministry announcement for each Sunday. Members see them, and you can save both as PNG to post.">
         <template #actions>
             <Button as-child><Link :href="route('admin.worship.create')"><Plus /> New service</Link></Button>
         </template>
@@ -43,12 +43,12 @@ const destroy = async (service) => {
                         <Badge v-if="service.is_upcoming" variant="success">Upcoming</Badge>
                     </div>
                     <p class="mt-0.5 text-sm text-muted-foreground">
-                        {{ service.song_count }} {{ service.song_count === 1 ? 'song' : 'songs' }} · {{ service.item_count }} items
+                        {{ service.item_count }} items · {{ service.song_count }} {{ service.song_count === 1 ? 'song' : 'songs' }} · {{ service.ministry_count }} ministry roles
                         <template v-if="service.leader"> · Led by {{ service.leader }}</template>
                     </p>
                 </div>
                 <Button as-child variant="outline" size="sm" class="hidden sm:inline-flex">
-                    <Link :href="route('admin.worship.create', { from: service.id })"><Copy /> Use as template</Link>
+                    <Link :href="route('admin.worship.poster', service.id)"><ImageDown /> Save as PNG</Link>
                 </Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
@@ -56,6 +56,7 @@ const destroy = async (service) => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent class="min-w-[12rem]">
                         <DropdownMenuItem as-child><Link :href="route('admin.worship.edit', service.id)"><Pencil /> Edit</Link></DropdownMenuItem>
+                        <DropdownMenuItem as-child><Link :href="route('admin.worship.poster', service.id)"><ImageDown /> Save as PNG</Link></DropdownMenuItem>
                         <DropdownMenuItem as-child><Link :href="route('admin.worship.create', { from: service.id })"><Copy /> Use as template</Link></DropdownMenuItem>
                         <DropdownMenuItem destructive @select="destroy(service)"><Trash2 /> Delete</DropdownMenuItem>
                     </DropdownMenuContent>
