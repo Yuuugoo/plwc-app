@@ -40,3 +40,8 @@ export const resolveItem = (item, ministries = []) => {
 };
 
 export const ministryText = (people) => (people ?? '').trim();
+
+/** Songs of a song item, each with its own link. Older items have one title and one link. */
+export const songList = (item) => (item.songs?.length
+    ? item.songs
+    : (item.value ? [{ title: item.value, link: item.link || null }] : []));

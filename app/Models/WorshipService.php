@@ -49,7 +49,8 @@ class WorshipService extends Model
 
     /**
      * items: ordered list of
-     *   { section: before|main, label, type: song|scripture|text, value?, note?, link? }
+     *   { section: before|main, label, type, value?, note?, link?, songs? }
+     * songs (song items): [{ title, link? }]; value then holds the titles joined by ", ".
      * e.g. { section: "main", label: "Praise", type: "song", value: "Dakila ang Panginoon" }
      *
      * ministries: [{ role, people }], e.g. { role: "Emcee", people: "Angeline" }

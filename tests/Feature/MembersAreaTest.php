@@ -114,7 +114,7 @@ class MembersAreaTest extends TestCase
 
         $service = WorshipService::firstOrFail();
         $this->assertCount(3, $service->items);
-        $this->assertSame(['section', 'label', 'type', 'value', 'note', 'link'], array_keys($service->items[1]));
+        $this->assertSame(['section', 'label', 'type', 'value', 'note', 'link', 'songs'], array_keys($service->items[1]));
         $this->assertSame([['role' => 'Emcee', 'people' => 'Angeline'], ['role' => 'Uniform', 'people' => null]], $service->ministries);
         $this->assertSame([['title' => 'Cleaners', 'body' => 'College 3 & 4', 'note' => null]], $service->ministry_blocks);
         $this->assertSame(['Way Maker'], $service->songTitles());
@@ -127,6 +127,34 @@ class MembersAreaTest extends TestCase
             ],
             'ministries' => [['role' => '', 'people' => 'Ana']],
         ])->assertSessionHasErrors(['items.0.section', 'items.0.label', 'items.0.type', 'items.1.link', 'ministries.0.role']);
+    }
+
+    public function test_each_song_can_have_its_own_link(): void
+    {
+        $this->actingAs($this->secretary)->post(route('admin.worship.store'), [
+            'service_date' => today()->addDays(3)->toDateString(),
+            'items' => [[
+                'section' => 'main', 'label' => 'Praise', 'type' => 'song',
+                'songs' => [
+                    ['title' => 'Song 1', 'link' => 'https://youtu.be/1'],
+                    ['title' => 'Song 2', 'link' => ''],
+                    ['title' => 'Song 3', 'link' => 'https://youtu.be/3'],
+                ],
+            ]],
+        ])->assertRedirect(route('admin.worship.index'));
+
+        $item = WorshipService::firstOrFail()->items[0];
+        $this->assertSame('Song 1, Song 2, Song 3', $item['value']);
+        $this->assertSame([
+            ['title' => 'Song 1', 'link' => 'https://youtu.be/1'],
+            ['title' => 'Song 2', 'link' => null],
+            ['title' => 'Song 3', 'link' => 'https://youtu.be/3'],
+        ], $item['songs']);
+
+        $this->actingAs($this->secretary)->post(route('admin.worship.store'), [
+            'service_date' => today()->toDateString(),
+            'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'songs' => [['title' => '', 'link' => 'javascript:alert(1)']]]],
+        ])->assertSessionHasErrors(['items.0.songs.0.title', 'items.0.songs.0.link']);
     }
 
     public function test_new_service_starts_from_the_usual_sunday_and_members_see_ministries(): void
