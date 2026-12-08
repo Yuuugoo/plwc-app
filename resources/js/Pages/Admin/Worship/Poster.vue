@@ -71,8 +71,8 @@ const ministryBlocks = computed(() => [
 ]);
 
 const posters = computed(() => [
-    { key: 'flow', title: '✣ Worship Flow ✣', file: 'worship-flow', blocks: flowBlocks.value, scale: options.flowScale, scaleKey: 'flowScale' },
     { key: 'ministry', title: 'Ministry Announcement', file: 'ministry-announcement', blocks: ministryBlocks.value, scale: options.ministryScale, scaleKey: 'ministryScale' },
+    { key: 'flow', title: '✣ Worship Flow ✣', file: 'worship-flow', blocks: flowBlocks.value, scale: options.flowScale, scaleKey: 'flowScale' },
 ].filter((p) => p.blocks.length));
 
 const longDate = computed(() => formatDay(props.service.service_date, { month: 'long', day: 'numeric', year: 'numeric' }));

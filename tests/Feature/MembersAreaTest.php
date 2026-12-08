@@ -135,6 +135,7 @@ class MembersAreaTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('defaults.items.0.label', 'Bible Study Opening Prayer')
                 ->where('defaults.items.0.type', 'ministry')
+                ->where('defaults.items.0.section', 'main')
                 ->where('defaults.items.0.value', 'Bible Study Opening Prayer')
                 ->where('defaults.ministries.0.role', 'Emcee')
                 ->where('defaults.ministry_blocks.1.title', 'Cleaners'));

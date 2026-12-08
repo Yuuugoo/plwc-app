@@ -31,8 +31,7 @@ const blankItem = (section) => ({ section, label: '', type: 'text', value: '', n
 const form = useForm({
     service_date: props.service?.service_date ?? props.nextSunday ?? '',
     notes: props.service?.notes ?? '',
-    before: (start.items ?? []).filter((i) => i.section === 'before').map((i) => keyed({ ...blankItem('before'), ...i })),
-    main: (start.items ?? []).filter((i) => i.section !== 'before').map((i) => keyed({ ...blankItem('main'), ...i })),
+    items: (start.items ?? []).map((i) => keyed({ ...blankItem('main'), ...i })),
     ministries: (start.ministries ?? []).map((m) => keyed({ role: '', people: '', ...m })),
     ministry_blocks: (start.ministry_blocks ?? []).map((b) => keyed({ title: '', body: '', note: '', ...b })),
 });
@@ -55,18 +54,18 @@ const move = (list, index, delta) => {
     list.splice(target, 0, row);
 };
 
-// Server errors use the combined items list: before-items first, then the main ones.
-const itemError = (section, index, field) => {
-    const offset = section === 'before' ? 0 : form.before.length;
-    return form.errors[`items.${offset + index}.${field}`];
-};
+const itemError = (index, field) => form.errors[`items.${index}.${field}`];
+// Older flows may still have unlettered (✌) items; the rest are lettered A, B, C…
+const marker = (index) => (form.items[index].section === 'before'
+    ? '✌'
+    : `${letter(form.items.slice(0, index).filter((i) => i.section !== 'before').length)}.`);
 const itemsError = computed(() => form.errors.items);
 
 const submit = () => {
     const strip = (rows) => rows.map(({ _key, ...row }) => row);
-    form.transform(({ before, main, ...data }) => ({
+    form.transform((data) => ({
         ...data,
-        items: [...strip(before), ...strip(main)],
+        items: strip(data.items),
         ministries: strip(data.ministries),
         ministry_blocks: strip(data.ministry_blocks),
     }));
@@ -74,11 +73,6 @@ const submit = () => {
         ? form.put(route('admin.worship.update', props.service.id), { preserveScroll: true })
         : form.post(route('admin.worship.store'), { preserveScroll: true });
 };
-
-const sections = [
-    { key: 'before', title: 'Before the service', description: 'Short list at the top.' },
-    { key: 'main', title: 'Order of service', description: 'Lettered A, B, C… in this order. Songs show in gold with 🎶, Bible passages in purple.' },
-];
 </script>
 
 <template>
@@ -109,51 +103,6 @@ const sections = [
 
             <div class="space-y-6 lg:col-span-2">
                 <p v-if="itemsError" class="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-destructive">{{ itemsError }}</p>
-
-                <Card v-for="section in sections" :key="section.key">
-                    <CardHeader>
-                        <CardTitle>{{ section.title }}</CardTitle>
-                        <CardDescription>{{ section.description }}</CardDescription>
-                    </CardHeader>
-                    <CardContent class="space-y-3">
-                        <ol class="space-y-2">
-                            <li v-for="(item, index) in form[section.key]" :key="item._key" class="rounded-xl border border-border bg-white p-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="w-7 shrink-0 text-center text-sm font-bold text-primary">{{ section.key === 'main' ? letter(index) + '.' : '✌' }}</span>
-                                    <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of ${section.title} item ${index + 1}`" />
-                                    <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`">
-                                        <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
-                                    </NativeSelect>
-                                    <div class="ml-auto flex shrink-0 items-center">
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move item ${index + 1} up`" @click="move(form[section.key], index, -1)"><ArrowUp /></Button>
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form[section.key].length - 1" :aria-label="`Move item ${index + 1} down`" @click="move(form[section.key], index, 1)"><ArrowDown /></Button>
-                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove item ${index + 1}`" @click="remove(form[section.key], index)"><Trash2 /></Button>
-                                    </div>
-                                </div>
-                                <p v-if="itemError(section.key, index, 'label')" class="mt-1 pl-9 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'label') }}</p>
-                                <div class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
-                                    <div v-if="item.type === 'ministry'" class="flex flex-wrap items-center gap-2 sm:col-span-2">
-                                        <NativeSelect v-model="item.value" class="h-9 min-w-0 flex-1 basis-48" :aria-label="`Ministry role for item ${index + 1}`">
-                                            <option value="">Choose a role…</option>
-                                            <option v-if="item.value && !roles.includes(item.value)" :value="item.value">{{ item.value }} (not in the list below)</option>
-                                            <option v-for="role in roles" :key="role" :value="role">{{ role }}</option>
-                                        </NativeSelect>
-                                        <span class="text-sm" :class="fromMinistry(item) ? 'font-medium text-foreground' : 'text-amber-700'">
-                                            {{ fromMinistry(item) ? `Shows: ${fromMinistry(item)}` : 'No name yet: fill it in the ministry announcement' }}
-                                        </span>
-                                    </div>
-                                    <Input v-else v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
-                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets (optional)" :aria-label="`Note for item ${index + 1}`" />
-                                    <div>
-                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional)" :aria-label="`Link for item ${index + 1}`" />
-                                        <p v-if="itemError(section.key, index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'link') }}</p>
-                                    </div>
-                                </div>
-                            </li>
-                        </ol>
-                        <Button type="button" variant="outline" size="sm" @click="form[section.key].push(keyed(blankItem(section.key)))"><Plus /> Add item</Button>
-                    </CardContent>
-                </Card>
 
                 <Card>
                     <CardHeader>
@@ -188,6 +137,50 @@ const sections = [
                             </div>
                             <Button type="button" variant="outline" size="sm" @click="form.ministry_blocks.push(keyed({ title: '', body: '', note: '' }))"><Plus /> Add section</Button>
                         </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Worship flow</CardTitle>
+                    </CardHeader>
+                    <CardContent class="space-y-3">
+                        <ol class="space-y-2">
+                            <li v-for="(item, index) in form.items" :key="item._key" class="rounded-xl border border-border bg-white p-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="w-7 shrink-0 text-center text-sm font-bold text-primary">{{ marker(index) }}</span>
+                                    <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of item ${index + 1}`" />
+                                    <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`">
+                                        <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
+                                    </NativeSelect>
+                                    <div class="ml-auto flex shrink-0 items-center">
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move item ${index + 1} up`" @click="move(form.items, index, -1)"><ArrowUp /></Button>
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.items.length - 1" :aria-label="`Move item ${index + 1} down`" @click="move(form.items, index, 1)"><ArrowDown /></Button>
+                                        <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove item ${index + 1}`" @click="remove(form.items, index)"><Trash2 /></Button>
+                                    </div>
+                                </div>
+                                <p v-if="itemError(index, 'label')" class="mt-1 pl-9 text-xs font-medium text-destructive">{{ itemError(index, 'label') }}</p>
+                                <div class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <div v-if="item.type === 'ministry'" class="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                        <NativeSelect v-model="item.value" class="h-9 min-w-0 flex-1 basis-48" :aria-label="`Ministry role for item ${index + 1}`">
+                                            <option value="">Choose a role…</option>
+                                            <option v-if="item.value && !roles.includes(item.value)" :value="item.value">{{ item.value }} (not in the ministry list)</option>
+                                            <option v-for="role in roles" :key="role" :value="role">{{ role }}</option>
+                                        </NativeSelect>
+                                        <span class="text-sm" :class="fromMinistry(item) ? 'font-medium text-foreground' : 'text-amber-700'">
+                                            {{ fromMinistry(item) ? `Shows: ${fromMinistry(item)}` : 'No name yet: fill it in the ministry announcement above' }}
+                                        </span>
+                                    </div>
+                                    <Input v-else v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets (optional)" :aria-label="`Note for item ${index + 1}`" />
+                                    <div>
+                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional)" :aria-label="`Link for item ${index + 1}`" />
+                                        <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ol>
+                        <Button type="button" variant="outline" size="sm" @click="form.items.push(keyed(blankItem('main')))"><Plus /> Add item</Button>
                     </CardContent>
                 </Card>
 
