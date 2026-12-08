@@ -43,8 +43,6 @@ class MembersController extends Controller
             'services' => WorshipService::latestFirst()->paginate(12)->through(fn (WorshipService $s) => [
                 'id' => $s->id,
                 'service_date' => $s->service_date->toDateString(),
-                'title' => $s->title,
-                'leader' => $s->leader,
                 'songs' => array_slice($s->songTitles(), 0, 4),
                 'is_current' => $current?->is($s) ?? false,
             ]),
@@ -76,8 +74,6 @@ class MembersController extends Controller
         return [
             'id' => $s->id,
             'service_date' => $s->service_date->toDateString(),
-            'title' => $s->title,
-            'leader' => $s->leader,
             'notes' => $s->notes,
             'items' => $s->items ?? [],
             'ministries' => $s->ministries ?? [],

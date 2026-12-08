@@ -22,15 +22,9 @@ defineProps({
         <section v-if="current" class="mt-8 overflow-hidden rounded-2xl border border-border bg-white">
             <div class="bg-gradient-to-br from-indigo-600 to-sky-500 px-5 py-5 text-white sm:px-6">
                 <p class="text-xs font-semibold uppercase tracking-widest text-indigo-100">{{ current.is_upcoming ? 'This week' : 'Most recent' }}</p>
-                <p class="mt-1 text-xl font-bold">{{ formatDay(current.service_date, { weekday: 'long', month: 'long', day: 'numeric' }) }}</p>
-                <p v-if="current.title || current.leader" class="mt-1 text-sm text-indigo-100">
-                    <template v-if="current.title">{{ current.title }}</template>
-                    <template v-if="current.title && current.leader"> · </template>
-                    <template v-if="current.leader">Led by {{ current.leader }}</template>
-                </p>
-            </div>
+                <p class="mt-1 text-xl font-bold">{{ formatDay(current.service_date, { weekday: 'long', month: 'long', day: 'numeric' }) }}</p>            </div>
             <div class="p-3 sm:p-4">
-                <WorshipFlow :items="current.items" class="p-2" />
+                <WorshipFlow :items="current.items" :ministries="current.ministries" class="p-2" />
                 <p v-if="current.notes" class="mx-2 mt-3 whitespace-pre-line rounded-lg bg-muted px-3 py-2 text-sm text-foreground/90">{{ current.notes }}</p>
             </div>
             <div v-if="current.ministries.length || current.ministry_blocks.length" class="border-t border-border p-4 sm:p-5">
@@ -54,7 +48,7 @@ defineProps({
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="flex items-center gap-2 font-medium text-foreground">
-                                <span class="truncate">{{ service.title || formatDay(service.service_date, { weekday: 'long' }) + ' service' }}</span>
+                                <span class="truncate">{{ formatDay(service.service_date, { weekday: 'long' }) + ' service' }}</span>
                                 <Badge v-if="service.is_current" variant="info">Current</Badge>
                             </p>
                             <p class="truncate text-sm text-muted-foreground">{{ service.songs.join(' · ') || 'No songs listed' }}</p>

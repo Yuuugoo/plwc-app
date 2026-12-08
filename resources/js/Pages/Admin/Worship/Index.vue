@@ -38,14 +38,12 @@ const destroy = async (service) => {
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <Link :href="route('admin.worship.edit', service.id)" class="font-semibold text-foreground hover:text-primary">
-                            {{ service.title || 'Worship service' }}
+                            Worship service
                         </Link>
                         <Badge v-if="service.is_upcoming" variant="success">Upcoming</Badge>
                     </div>
                     <p class="mt-0.5 text-sm text-muted-foreground">
-                        {{ service.item_count }} items · {{ service.song_count }} {{ service.song_count === 1 ? 'song' : 'songs' }} · {{ service.ministry_count }} ministry roles
-                        <template v-if="service.leader"> · Led by {{ service.leader }}</template>
-                    </p>
+                        {{ service.item_count }} items · {{ service.song_count }} {{ service.song_count === 1 ? 'song' : 'songs' }} · {{ service.ministry_count }} ministry roles                    </p>
                 </div>
                 <Button as-child variant="outline" size="sm" class="hidden sm:inline-flex">
                     <Link :href="route('admin.worship.poster', service.id)"><ImageDown /> Save as PNG</Link>

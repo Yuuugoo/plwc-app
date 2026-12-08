@@ -1,15 +1,17 @@
 <script setup>
 import { computed } from 'vue';
-import { letter, splitFlow, valueClass } from '@/Support/worship';
+import { letter, resolveItem, splitFlow, valueClass } from '@/Support/worship';
 
 /** The order of service in the church's printed format. */
 const props = defineProps({
     items: { type: Array, required: true },
     /** Show at most this many lettered items (0 = all). */
     limit: { type: Number, default: 0 },
+    /** Ministry announcement, for items that take their name from it. */
+    ministries: { type: Array, default: () => [] },
 });
 
-const flow = computed(() => splitFlow(props.items));
+const flow = computed(() => splitFlow(props.items.map((i) => resolveItem(i, props.ministries))));
 const main = computed(() => (props.limit ? flow.value.main.slice(0, props.limit) : flow.value.main));
 const hidden = computed(() => flow.value.main.length - main.value.length);
 </script>

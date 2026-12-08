@@ -15,7 +15,7 @@ import { Label } from '@/Components/ui/label';
 import { NativeSelect } from '@/Components/ui/native-select';
 import { confirm } from '@/Components/ui/alert-dialog';
 import { toast } from '@/Components/ui/sonner';
-import { letter, splitFlow } from '@/Support/worship';
+import { letter, resolveItem, splitFlow } from '@/Support/worship';
 import { formatDay } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
@@ -58,7 +58,7 @@ const theme = computed(() => (options.light
 
 // ---- Content as blocks, so long lists can continue on a second image ----
 const flowBlocks = computed(() => {
-    const { before, main } = splitFlow(props.service.items);
+    const { before, main } = splitFlow(props.service.items.map((i) => resolveItem(i, props.service.ministries)));
     return [
         ...before.map((item) => ({ kind: 'before', item })),
         ...(before.length && main.length ? [{ kind: 'gap' }] : []),
