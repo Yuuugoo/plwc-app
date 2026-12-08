@@ -117,21 +117,21 @@ class AdminContentTest extends TestCase
     {
         $old = UploadedFile::fake()->image('old.jpg')->store(NewFriend::AVATAR_DIRECTORY, 'public');
         $friend = NewFriend::create([
-            'name' => 'Mark', 'grade_level' => NewFriend::GRADE_LEVELS[0],
+            'name' => 'Mark', 'grade_level' => NewFriend::GROUPS[0],
             'introduction_content' => 'Hi', 'friend_avatar' => $old,
         ]);
 
         $this->actingAs($this->secretary)->post(route('admin.newcomers.update', $friend), [
             '_method' => 'put',
             'name' => 'Mark Cruz',
-            'grade_level' => NewFriend::GRADE_LEVELS[3],
+            'grade_level' => NewFriend::GROUPS[3],
             'introduction_content' => 'Hello everyone',
             'avatar' => UploadedFile::fake()->image('new.jpg'),
         ])->assertRedirect(route('admin.newcomers.index'));
 
         $friend->refresh();
         $this->assertSame('Mark Cruz', $friend->name);
-        $this->assertSame(NewFriend::GRADE_LEVELS[3], $friend->grade_level);
+        $this->assertSame(NewFriend::GROUPS[3], $friend->grade_level);
         $this->assertSame('Hello everyone', $friend->introduction_content);
         $this->assertNotSame($old, $friend->friend_avatar);
         Storage::disk('public')->assertMissing($old);
@@ -142,12 +142,12 @@ class AdminContentTest extends TestCase
     {
         $photo = UploadedFile::fake()->image('p.jpg')->store(NewFriend::AVATAR_DIRECTORY, 'public');
         $friend = NewFriend::create([
-            'name' => 'Ana', 'grade_level' => NewFriend::GRADE_LEVELS[1],
+            'name' => 'Ana', 'grade_level' => NewFriend::GROUPS[1],
             'introduction_content' => 'Hi', 'friend_avatar' => $photo,
         ]);
 
         $this->actingAs($this->secretary)->post(route('admin.newcomers.update', $friend), [
-            '_method' => 'put', 'name' => 'Ana', 'grade_level' => NewFriend::GRADE_LEVELS[1],
+            '_method' => 'put', 'name' => 'Ana', 'grade_level' => NewFriend::GROUPS[1],
             'introduction_content' => 'Hi', 'remove_avatar' => 1,
         ]);
         $this->assertNull($friend->fresh()->friend_avatar);

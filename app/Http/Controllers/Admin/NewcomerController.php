@@ -39,14 +39,14 @@ class NewcomerController extends Controller
     {
         return Inertia::render('Admin/Newcomers/Form', [
             'newcomer' => null,
-            'gradeLevels' => NewFriend::GRADE_LEVELS,
+            'groups' => NewFriend::GROUPS,
             'maxAvatarMb' => self::MAX_AVATAR_KB / 1024,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules(), [], self::ATTRIBUTES);
 
         if ($request->hasFile('avatar')) {
             $data['friend_avatar'] = Images::store($request->file('avatar'), NewFriend::AVATAR_DIRECTORY, 800, thumbnail: false);
@@ -66,7 +66,7 @@ class NewcomerController extends Controller
     {
         return Inertia::render('Admin/Newcomers/Form', [
             'newcomer' => $this->present($newcomer),
-            'gradeLevels' => NewFriend::GRADE_LEVELS,
+            'groups' => NewFriend::GROUPS,
             'maxAvatarMb' => self::MAX_AVATAR_KB / 1024,
         ]);
     }
@@ -76,7 +76,7 @@ class NewcomerController extends Controller
         $data = $request->validate([
             ...$this->rules(),
             'remove_avatar' => ['boolean'],
-        ]);
+        ], [], self::ATTRIBUTES);
 
         $oldAvatar = $newcomer->friend_avatar;
         $avatar = $oldAvatar;
@@ -108,12 +108,15 @@ class NewcomerController extends Controller
         return redirect()->route('admin.newcomers.index')->with('success', 'Newcomer removed.');
     }
 
+    /** Field names used in error messages. */
+    private const ATTRIBUTES = ['grade_level' => 'group'];
+
     /** @return array<string, mixed> */
     private function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'grade_level' => ['required', 'string', Rule::in(NewFriend::GRADE_LEVELS)],
+            'grade_level' => ['required', 'string', Rule::in(NewFriend::GROUPS)],
             'introduction_content' => ['required', 'string', 'max:2000'],
             'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_AVATAR_KB],
         ];

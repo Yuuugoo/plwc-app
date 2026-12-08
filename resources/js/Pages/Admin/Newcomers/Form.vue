@@ -14,7 +14,7 @@ import { compressImage } from '@/lib/compressImage';
 
 const props = defineProps({
     newcomer: { type: Object, default: null },
-    gradeLevels: { type: Array, required: true },
+    groups: { type: Array, required: true },
     maxAvatarMb: { type: Number, default: 4 },
 });
 
@@ -103,10 +103,10 @@ const submit = () => {
                         <FormField label="Name" for="name" :error="form.errors.name">
                             <Input id="name" v-model="form.name" required maxlength="255" autocomplete="off" />
                         </FormField>
-                        <FormField label="Grade level" for="grade_level" :error="form.errors.grade_level">
+                        <FormField label="Group" for="grade_level" :error="form.errors.grade_level">
                             <NativeSelect id="grade_level" v-model="form.grade_level" required>
-                                <option value="" disabled>Select grade level</option>
-                                <option v-for="level in gradeLevels" :key="level" :value="level">{{ level }}</option>
+                                <option value="" disabled>Select group</option>
+                                <option v-for="group in groups" :key="group" :value="group">{{ group }}</option>
                             </NativeSelect>
                         </FormField>
                     </div>
