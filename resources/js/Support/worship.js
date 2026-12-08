@@ -1,14 +1,26 @@
-import { BookOpen, HandCoins, HandHeart, Megaphone, Mic, Music, Sparkles } from 'lucide-vue-next';
+/**
+ * Worship flow helpers. Items look like
+ *   { section: 'before' | 'main', label, type: 'song' | 'scripture' | 'text', value, note, link }
+ * and are shown in the church's usual format: "Praise / song titles 🎶".
+ */
 
-/** Icon and colour per worship flow item type (keys match WorshipService::ITEM_TYPES). */
-export const worshipItemStyle = {
-    song: { icon: Music, tone: 'bg-indigo-100 text-indigo-700' },
-    prayer: { icon: HandHeart, tone: 'bg-rose-100 text-rose-700' },
-    scripture: { icon: BookOpen, tone: 'bg-amber-100 text-amber-700' },
-    sermon: { icon: Mic, tone: 'bg-sky-100 text-sky-700' },
-    offering: { icon: HandCoins, tone: 'bg-emerald-100 text-emerald-700' },
-    announcements: { icon: Megaphone, tone: 'bg-violet-100 text-violet-700' },
-    other: { icon: Sparkles, tone: 'bg-slate-100 text-slate-700' },
+/** A, B, C … Z, AA, AB … */
+export const letter = (index) => {
+    let s = '';
+    for (let n = index; n >= 0; n = Math.floor(n / 26) - 1) s = String.fromCharCode(65 + (n % 26)) + s;
+    return s;
 };
 
-export const itemStyle = (type) => worshipItemStyle[type] ?? worshipItemStyle.other;
+export const splitFlow = (items = []) => ({
+    before: items.filter((i) => i.section === 'before'),
+    main: items.filter((i) => i.section !== 'before'),
+});
+
+/** Text colour of an item's value, matching the printed flow (songs gold, passages purple). */
+export const valueClass = {
+    song: 'text-amber-600',
+    scripture: 'text-fuchsia-700 underline underline-offset-2',
+    text: 'text-foreground',
+};
+
+export const ministryText = (people) => (people ?? '').trim();

@@ -46,7 +46,7 @@ class MembersAreaTest extends TestCase
 
     public function test_every_members_page_loads(): void
     {
-        $service = WorshipService::create(['service_date' => today()->addDays(2), 'items' => [['type' => 'song', 'title' => 'Way Maker']]]);
+        $service = WorshipService::create(['service_date' => today()->addDays(2), 'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Way Maker']]]);
 
         foreach (['members.home', 'members.announcements', 'members.worship', 'members.events', 'members.newcomers'] as $name) {
             $this->actingAs($this->member)->get(route($name))->assertOk();
@@ -89,14 +89,14 @@ class MembersAreaTest extends TestCase
 
     public function test_current_worship_service_is_the_next_upcoming_one(): void
     {
-        WorshipService::create(['service_date' => today()->subWeek(), 'items' => [['type' => 'song', 'title' => 'Old']]]);
-        $next = WorshipService::create(['service_date' => today()->addDays(3), 'items' => [['type' => 'song', 'title' => 'Next']]]);
-        WorshipService::create(['service_date' => today()->addDays(10), 'items' => [['type' => 'song', 'title' => 'Later']]]);
+        WorshipService::create(['service_date' => today()->subWeek(), 'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Old']]]);
+        $next = WorshipService::create(['service_date' => today()->addDays(3), 'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Next']]]);
+        WorshipService::create(['service_date' => today()->addDays(10), 'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Later']]]);
 
         $this->assertTrue(WorshipService::current()->is($next));
 
         $this->actingAs($this->member)->get(route('members.home'))
-            ->assertInertia(fn ($page) => $page->where('worship.id', $next->id)->where('worship.items.0.title', 'Next'));
+            ->assertInertia(fn ($page) => $page->where('worship.id', $next->id)->where('worship.items.0.value', 'Next'));
     }
 
     public function test_worship_flow_is_validated_and_cleaned(): void
@@ -104,29 +104,56 @@ class MembersAreaTest extends TestCase
         $this->actingAs($this->secretary)->post(route('admin.worship.store'), [
             'service_date' => today()->addDays(3)->toDateString(),
             'items' => [
-                ['type' => 'song', 'title' => 'Way Maker', 'detail' => 'Key of E', 'link' => 'https://youtu.be/x', 'evil' => '<script>'],
-                ['type' => 'sermon', 'title' => 'Hope'],
+                ['section' => 'before', 'label' => 'Opening Prayer', 'type' => 'text'],
+                ['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Way Maker', 'link' => 'https://youtu.be/x', 'evil' => '<script>'],
+                ['section' => 'main', 'label' => 'Opening Prayer', 'type' => 'scripture', 'value' => 'Isaias 53:4-6', 'note' => "followed by Angeline's own prayer"],
             ],
+            'ministries' => [['role' => 'Emcee', 'people' => 'Angeline', 'evil' => 'x'], ['role' => 'Uniform', 'people' => '']],
+            'ministry_blocks' => [['title' => 'Cleaners', 'body' => 'College 3 & 4']],
         ])->assertRedirect(route('admin.worship.index'));
 
-        $items = WorshipService::firstOrFail()->items;
-        $this->assertCount(2, $items);
-        $this->assertSame(['type', 'title', 'detail', 'link'], array_keys($items[0]));
+        $service = WorshipService::firstOrFail();
+        $this->assertCount(3, $service->items);
+        $this->assertSame(['section', 'label', 'type', 'value', 'note', 'link'], array_keys($service->items[1]));
+        $this->assertSame([['role' => 'Emcee', 'people' => 'Angeline'], ['role' => 'Uniform', 'people' => null]], $service->ministries);
+        $this->assertSame([['title' => 'Cleaners', 'body' => 'College 3 & 4', 'note' => null]], $service->ministry_blocks);
+        $this->assertSame(['Way Maker'], $service->songTitles());
 
         $this->actingAs($this->secretary)->post(route('admin.worship.store'), [
             'service_date' => today()->toDateString(),
-            'items' => [['type' => 'dance', 'title' => ''], ['type' => 'song', 'title' => 'X', 'link' => 'javascript:alert(1)']],
-        ])->assertSessionHasErrors(['items.0.type', 'items.0.title', 'items.1.link']);
+            'items' => [
+                ['section' => 'side', 'label' => '', 'type' => 'dance'],
+                ['section' => 'main', 'label' => 'X', 'type' => 'song', 'link' => 'javascript:alert(1)'],
+            ],
+            'ministries' => [['role' => '', 'people' => 'Ana']],
+        ])->assertSessionHasErrors(['items.0.section', 'items.0.label', 'items.0.type', 'items.1.link', 'ministries.0.role']);
+    }
+
+    public function test_new_service_starts_from_the_usual_sunday_and_members_see_ministries(): void
+    {
+        $this->actingAs($this->secretary)->get(route('admin.worship.create'))
+            ->assertInertia(fn ($page) => $page
+                ->where('defaults.items.0.label', 'Opening Prayer')
+                ->where('defaults.ministries.0.role', 'Emcee')
+                ->where('defaults.ministry_blocks.1.title', 'Cleaners'));
+
+        $service = WorshipService::create([
+            'service_date' => today()->addDay(),
+            'items' => [['section' => 'main', 'label' => 'Sermon', 'type' => 'text', 'value' => 'Feonah']],
+            'ministries' => [['role' => 'Emcee', 'people' => 'Angeline']],
+        ]);
+        $this->actingAs($this->member)->get(route('members.worship.show', $service))
+            ->assertInertia(fn ($page) => $page->where('service.ministries.0.people', 'Angeline'));
     }
 
     public function test_worship_template_copies_items_with_a_new_date(): void
     {
-        $source = WorshipService::create(['service_date' => today()->subWeek(), 'items' => [['type' => 'song', 'title' => 'Way Maker']]]);
+        $source = WorshipService::create(['service_date' => today()->subWeek(), 'items' => [['section' => 'main', 'label' => 'Praise', 'type' => 'song', 'value' => 'Way Maker']]]);
 
         $this->actingAs($this->secretary)->get(route('admin.worship.create', ['from' => $source->id]))
             ->assertInertia(fn ($page) => $page
                 ->where('service.id', null)
-                ->where('service.items.0.title', 'Way Maker')
+                ->where('service.items.0.value', 'Way Maker')
                 ->whereNot('service.service_date', $source->service_date->toDateString()));
     }
 

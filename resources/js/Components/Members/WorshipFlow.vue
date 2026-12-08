@@ -1,40 +1,36 @@
 <script setup>
-import { ExternalLink } from 'lucide-vue-next';
-import { itemStyle } from '@/Support/worship';
+import { computed } from 'vue';
+import { letter, splitFlow, valueClass } from '@/Support/worship';
 
-/** Numbered order of service. */
-defineProps({
+/** The order of service in the church's printed format. */
+const props = defineProps({
     items: { type: Array, required: true },
-    /** Show at most this many items (0 = all). */
+    /** Show at most this many lettered items (0 = all). */
     limit: { type: Number, default: 0 },
 });
+
+const flow = computed(() => splitFlow(props.items));
+const main = computed(() => (props.limit ? flow.value.main.slice(0, props.limit) : flow.value.main));
+const hidden = computed(() => flow.value.main.length - main.value.length);
 </script>
 
 <template>
-    <ol class="relative space-y-1">
-        <li
-            v-for="(item, index) in limit ? items.slice(0, limit) : items"
-            :key="index"
-            class="flex items-start gap-3 rounded-lg px-2 py-2.5 transition hover:bg-muted/60"
-        >
-            <span :class="['flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', itemStyle(item.type).tone]">
-                <component :is="itemStyle(item.type).icon" class="h-[18px] w-[18px]" />
-            </span>
-            <div class="min-w-0 flex-1 pt-0.5">
-                <p class="font-medium leading-snug text-foreground">{{ item.title }}</p>
-                <p v-if="item.detail" class="text-sm text-muted-foreground">{{ item.detail }}</p>
-            </div>
-            <a
-                v-if="item.link"
-                :href="item.link"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition hover:bg-accent"
-                :aria-label="`Open link for ${item.title}`"
-            >
-                Open <ExternalLink class="h-3.5 w-3.5" />
-            </a>
-        </li>
-    </ol>
-    <p v-if="limit && items.length > limit" class="mt-2 px-2 text-sm text-muted-foreground">+ {{ items.length - limit }} more</p>
+    <div class="space-y-4 text-[15px] leading-relaxed">
+        <ul v-if="flow.before.length && !limit" class="space-y-1 rounded-xl bg-muted/60 px-4 py-3">
+            <li v-for="(item, i) in flow.before" :key="`b${i}`" class="flex gap-2">
+                <span aria-hidden="true">✌</span>
+                <span><span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span></span>
+            </li>
+        </ul>
+
+        <ol class="space-y-2">
+            <li v-for="(item, i) in main" :key="`m${i}`" class="flex gap-3">
+                <span class="w-6 shrink-0 text-right font-semibold text-primary">{{ letter(i) }}.</span>
+                <span class="min-w-0">
+                    <span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span>
+                </span>
+            </li>
+        </ol>
+        <p v-if="hidden > 0" class="pl-9 text-sm text-muted-foreground">+ {{ hidden }} more</p>
+    </div>
 </template>

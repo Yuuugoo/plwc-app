@@ -45,7 +45,7 @@ class MembersController extends Controller
                 'service_date' => $s->service_date->toDateString(),
                 'title' => $s->title,
                 'leader' => $s->leader,
-                'songs' => collect($s->items)->where('type', 'song')->pluck('title')->take(4)->values(),
+                'songs' => array_slice($s->songTitles(), 0, 4),
                 'is_current' => $current?->is($s) ?? false,
             ]),
         ]);
@@ -80,6 +80,8 @@ class MembersController extends Controller
             'leader' => $s->leader,
             'notes' => $s->notes,
             'items' => $s->items ?? [],
+            'ministries' => $s->ministries ?? [],
+            'ministry_blocks' => $s->ministry_blocks ?? [],
             'is_upcoming' => $s->service_date->gte(today()),
         ];
     }

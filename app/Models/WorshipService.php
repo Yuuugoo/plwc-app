@@ -26,28 +26,38 @@ class WorshipService extends Model
         return trim(($this->service_date?->format('M j, Y') ?? '').' '.($this->title ?? ''));
     }
 
-    /** Kinds of items in a worship flow, in the order they are offered in forms. */
+    /** How an item's value is shown (keys of each item's "type"). */
     public const ITEM_TYPES = [
-        'song' => 'Song',
-        'prayer' => 'Prayer',
-        'scripture' => 'Scripture reading',
-        'sermon' => 'Sermon',
-        'offering' => 'Offering',
-        'announcements' => 'Announcements',
-        'other' => 'Other',
+        'song' => 'Song(s)',
+        'scripture' => 'Bible passage',
+        'text' => 'Name or text',
     ];
 
-    protected $fillable = ['service_date', 'title', 'leader', 'notes', 'items'];
+    /** Parts of the flow: a short list before the service, then the lettered order of service. */
+    public const SECTIONS = ['before', 'main'];
+
+    protected $fillable = ['service_date', 'title', 'leader', 'notes', 'items', 'ministries', 'ministry_blocks'];
 
     /**
      * items: ordered list of
-     *   { type, title, detail?, link? }
-     * e.g. { type: "song", title: "Way Maker", detail: "Key of E", link: "https://youtu.be/..." }
+     *   { section: before|main, label, type: song|scripture|text, value?, note?, link? }
+     * e.g. { section: "main", label: "Praise", type: "song", value: "Dakila ang Panginoon" }
+     *
+     * ministries: [{ role, people }], e.g. { role: "Emcee", people: "Angeline" }
+     * ministry_blocks: [{ title, body?, note? }], e.g. { title: "Cleaners", body: "College 3 & 4" }
      */
     protected $casts = [
         'service_date' => 'date',
         'items' => 'array',
+        'ministries' => 'array',
+        'ministry_blocks' => 'array',
     ];
+
+    /** Song titles in the flow (for short summaries). @return array<int, string> */
+    public function songTitles(): array
+    {
+        return collect($this->items)->where('type', 'song')->pluck('value')->filter()->values()->all();
+    }
 
     /** The next service from today, or failing that the most recent one. */
     public static function current(): ?self
