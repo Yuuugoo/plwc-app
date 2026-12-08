@@ -44,7 +44,26 @@ const placeholder = {
 
 // Roles typed in the ministry announcement below, for "Name from ministry" items.
 const roles = computed(() => form.ministries.map((m) => m.role.trim()).filter(Boolean));
-const fromMinistry = (item) => resolveItem(item, form.ministries).value;
+
+// A "Name from ministry" item shows the person given that role in the ministry
+// announcement. Its name box edits that same ministry row, so names stay in one place.
+const ministryRow = (item) => form.ministries.find((m) => m.role.trim().toLowerCase() === (item.value ?? '').trim().toLowerCase());
+const setPeople = (item, people) => { const row = ministryRow(item); if (row) row.people = people; };
+const chooseRole = (item, role) => {
+    if (role === '__own__') {
+        // Type your own name instead: keep the current name as plain text.
+        Object.assign(item, { type: 'text', value: resolveItem(item, form.ministries).value ?? '' });
+        return;
+    }
+    Object.assign(item, { value: role, label: role, note: '', link: '' });
+};
+const useMinistry = (item) => {
+    if (item.type !== 'ministry') return;
+    const match = roles.value.find((r) => r.toLowerCase() === item.label.trim().toLowerCase());
+    Object.assign(item, { value: match ?? '', label: match ?? item.label, note: '', link: '' });
+};
+// Links only make sense for songs and performances.
+const canLink = (item) => item.type === 'song' || /performance/i.test(item.label);
 
 const remove = (list, index) => list.splice(index, 1);
 const move = (list, index, delta) => {
@@ -65,7 +84,7 @@ const submit = () => {
     const strip = (rows) => rows.map(({ _key, ...row }) => row);
     form.transform((data) => ({
         ...data,
-        items: strip(data.items),
+        items: strip(data.items).map((i) => (canLink(i) ? i : { ...i, link: null })),
         ministries: strip(data.ministries),
         ministry_blocks: strip(data.ministry_blocks),
     }));
@@ -149,10 +168,25 @@ const submit = () => {
                             <li v-for="(item, index) in form.items" :key="item._key" class="rounded-xl border border-border bg-white p-3">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="w-7 shrink-0 text-center text-sm font-bold text-primary">{{ marker(index) }}</span>
-                                    <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of item ${index + 1}`" />
-                                    <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`">
-                                        <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
+                                    <!-- From the ministry announcement: the role is the name of the item -->
+                                    <NativeSelect
+                                        v-if="item.type === 'ministry'"
+                                        :model-value="ministryRow(item) ? ministryRow(item).role.trim() : item.value"
+                                        class="h-9 min-w-0 flex-1 basis-40 font-semibold"
+                                        :aria-label="`Ministry role for item ${index + 1}`"
+                                        @update:model-value="(role) => chooseRole(item, role)"
+                                    >
+                                        <option v-if="!item.value" value="" disabled>Choose a role…</option>
+                                        <option v-if="item.value && !ministryRow(item)" :value="item.value">{{ item.value }} (not in the ministry list)</option>
+                                        <option v-for="role in roles" :key="role" :value="role">{{ role }}</option>
+                                        <option value="__own__">Type a name instead…</option>
                                     </NativeSelect>
+                                    <template v-else>
+                                        <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of item ${index + 1}`" />
+                                        <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`" @change="useMinistry(item)">
+                                            <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
+                                        </NativeSelect>
+                                    </template>
                                     <div class="ml-auto flex shrink-0 items-center">
                                         <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move item ${index + 1} up`" @click="move(form.items, index, -1)"><ArrowUp /></Button>
                                         <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.items.length - 1" :aria-label="`Move item ${index + 1} down`" @click="move(form.items, index, 1)"><ArrowDown /></Button>
@@ -160,20 +194,23 @@ const submit = () => {
                                     </div>
                                 </div>
                                 <p v-if="itemError(index, 'label')" class="mt-1 pl-9 text-xs font-medium text-destructive">{{ itemError(index, 'label') }}</p>
-                                <div class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
-                                    <div v-if="item.type === 'ministry'" class="flex flex-wrap items-center gap-2 sm:col-span-2">
-                                        <NativeSelect v-model="item.value" class="h-9 min-w-0 flex-1 basis-48" :aria-label="`Ministry role for item ${index + 1}`">
-                                            <option value="">Choose a role…</option>
-                                            <option v-if="item.value && !roles.includes(item.value)" :value="item.value">{{ item.value }} (not in the ministry list)</option>
-                                            <option v-for="role in roles" :key="role" :value="role">{{ role }}</option>
-                                        </NativeSelect>
-                                        <span class="text-sm" :class="fromMinistry(item) ? 'font-medium text-foreground' : 'text-amber-700'">
-                                            {{ fromMinistry(item) ? `Shows: ${fromMinistry(item)}` : 'No name yet: fill it in the ministry announcement above' }}
-                                        </span>
-                                    </div>
-                                    <Input v-else v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
-                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets" :aria-label="`Note for item ${index + 1}`" />
-                                    <div>
+
+                                <!-- Name from the ministry announcement (editing it updates the ministry list too) -->
+                                <div v-if="item.type === 'ministry'" class="mt-2 pl-9">
+                                    <Input
+                                        v-if="ministryRow(item)"
+                                        :model-value="ministryRow(item).people"
+                                        maxlength="200"
+                                        placeholder="Name(s)"
+                                        :aria-label="`Name for ${item.label || 'item ' + (index + 1)}`"
+                                        @update:model-value="(v) => setPeople(item, v)"
+                                    />
+                                    <p v-else class="text-sm text-amber-700">Choose a role, or add it to the ministry announcement above.</p>
+                                </div>
+                                <div v-else class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets" :class="canLink(item) ? '' : 'sm:col-span-2'" :aria-label="`Note for item ${index + 1}`" />
+                                    <div v-if="canLink(item)">
                                         <Input v-model="item.link" type="url" maxlength="500" placeholder="Link" :aria-label="`Link for item ${index + 1}`" />
                                         <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
                                     </div>
