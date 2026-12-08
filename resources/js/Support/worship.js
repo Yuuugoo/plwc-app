@@ -23,4 +23,15 @@ export const valueClass = {
     text: 'text-foreground',
 };
 
+/**
+ * For "Name from ministry" items the value is a role (e.g. "Sermon"); show the
+ * people given that role in the ministry announcement instead.
+ */
+export const resolveItem = (item, ministries = []) => {
+    if (item.type !== 'ministry') return item;
+    const role = (item.value ?? '').trim().toLowerCase();
+    const people = ministries.find((m) => (m.role ?? '').trim().toLowerCase() === role)?.people ?? '';
+    return { ...item, type: 'text', value: people.trim() || null };
+};
+
 export const ministryText = (people) => (people ?? '').trim();

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Input } from '@/Components/ui/input';
 import { NativeSelect } from '@/Components/ui/native-select';
 import { Textarea } from '@/Components/ui/textarea';
-import { letter } from '@/Support/worship';
+import { letter, resolveItem } from '@/Support/worship';
 import { formatDay } from '@/lib/dates';
 
 const props = defineProps({
@@ -30,8 +30,6 @@ const blankItem = (section) => ({ section, label: '', type: 'text', value: '', n
 
 const form = useForm({
     service_date: props.service?.service_date ?? props.nextSunday ?? '',
-    title: props.service?.title ?? '',
-    leader: props.service?.leader ?? '',
     notes: props.service?.notes ?? '',
     before: (start.items ?? []).filter((i) => i.section === 'before').map((i) => keyed({ ...blankItem('before'), ...i })),
     main: (start.items ?? []).filter((i) => i.section !== 'before').map((i) => keyed({ ...blankItem('main'), ...i })),
@@ -40,10 +38,14 @@ const form = useForm({
 });
 
 const placeholder = {
-    song: 'Song titles, e.g. Dakila ang Panginoon',
-    scripture: 'e.g. Isaias 53:4-6',
-    text: 'Who, e.g. Denise (optional)',
+    song: 'Song titles (optional)',
+    scripture: 'Optional',
+    text: 'Who (optional)',
 };
+
+// Roles typed in the ministry announcement below, for "Name from ministry" items.
+const roles = computed(() => form.ministries.map((m) => m.role.trim()).filter(Boolean));
+const fromMinistry = (item) => resolveItem(item, form.ministries).value;
 
 const remove = (list, index) => list.splice(index, 1);
 const move = (list, index, delta) => {
@@ -74,7 +76,7 @@ const submit = () => {
 };
 
 const sections = [
-    { key: 'before', title: 'Before the service', description: 'Short list at the top, e.g. Opening Prayer and the Bible study songs.' },
+    { key: 'before', title: 'Before the service', description: 'Short list at the top.' },
     { key: 'main', title: 'Order of service', description: 'Lettered A, B, C… in this order. Songs show in gold with 🎶, Bible passages in purple.' },
 ];
 </script>
@@ -99,14 +101,8 @@ const sections = [
                     <FormField label="Date" for="service_date" :error="form.errors.service_date">
                         <Input id="service_date" v-model="form.service_date" type="date" required />
                     </FormField>
-                    <FormField label="Theme" for="title" :error="form.errors.title" optional>
-                        <Input id="title" v-model="form.title" maxlength="150" placeholder="e.g. Advent: Hope" />
-                    </FormField>
-                    <FormField label="Worship leader" for="leader" :error="form.errors.leader" optional>
-                        <Input id="leader" v-model="form.leader" maxlength="100" />
-                    </FormField>
                     <FormField label="Notes for members" for="notes" :error="form.errors.notes" optional>
-                        <Textarea id="notes" v-model="form.notes" rows="3" maxlength="2000" placeholder="e.g. Practice at 8:30 AM" />
+                        <Textarea id="notes" v-model="form.notes" rows="3" maxlength="2000" placeholder="Optional" />
                     </FormField>
                 </CardContent>
             </Card>
@@ -124,8 +120,8 @@ const sections = [
                             <li v-for="(item, index) in form[section.key]" :key="item._key" class="rounded-xl border border-border bg-white p-3">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="w-7 shrink-0 text-center text-sm font-bold text-primary">{{ section.key === 'main' ? letter(index) + '.' : '✌' }}</span>
-                                    <Input v-model="item.label" required maxlength="80" placeholder="e.g. Praise" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of ${section.title} item ${index + 1}`" />
-                                    <NativeSelect v-model="item.type" class="h-9 w-40 shrink-0" :aria-label="`What follows item ${index + 1}`">
+                                    <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of ${section.title} item ${index + 1}`" />
+                                    <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`">
                                         <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
                                     </NativeSelect>
                                     <div class="ml-auto flex shrink-0 items-center">
@@ -136,10 +132,20 @@ const sections = [
                                 </div>
                                 <p v-if="itemError(section.key, index, 'label')" class="mt-1 pl-9 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'label') }}</p>
                                 <div class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
-                                    <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
+                                    <div v-if="item.type === 'ministry'" class="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                        <NativeSelect v-model="item.value" class="h-9 min-w-0 flex-1 basis-48" :aria-label="`Ministry role for item ${index + 1}`">
+                                            <option value="">Choose a role…</option>
+                                            <option v-if="item.value && !roles.includes(item.value)" :value="item.value">{{ item.value }} (not in the list below)</option>
+                                            <option v-for="role in roles" :key="role" :value="role">{{ role }}</option>
+                                        </NativeSelect>
+                                        <span class="text-sm" :class="fromMinistry(item) ? 'font-medium text-foreground' : 'text-amber-700'">
+                                            {{ fromMinistry(item) ? `Shows: ${fromMinistry(item)}` : 'No name yet: fill it in the ministry announcement' }}
+                                        </span>
+                                    </div>
+                                    <Input v-else v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
                                     <Input v-model="item.note" maxlength="150" placeholder="Note in brackets (optional)" :aria-label="`Note for item ${index + 1}`" />
                                     <div>
-                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional), e.g. https://youtu.be/…" :aria-label="`Link for item ${index + 1}`" />
+                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional)" :aria-label="`Link for item ${index + 1}`" />
                                         <p v-if="itemError(section.key, index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(section.key, index, 'link') }}</p>
                                     </div>
                                 </div>
@@ -158,10 +164,10 @@ const sections = [
                         <ul class="space-y-2">
                             <li v-for="(m, index) in form.ministries" :key="m._key" class="flex flex-wrap items-start gap-2">
                                 <div class="min-w-0 flex-1 basis-40">
-                                    <Input v-model="m.role" required maxlength="60" placeholder="Role, e.g. Emcee" class="h-9" :aria-label="`Ministry role ${index + 1}`" />
+                                    <Input v-model="m.role" required maxlength="60" placeholder="Role" class="h-9" :aria-label="`Ministry role ${index + 1}`" />
                                     <p v-if="form.errors[`ministries.${index}.role`]" class="mt-1 text-xs font-medium text-destructive">{{ form.errors[`ministries.${index}.role`] }}</p>
                                 </div>
-                                <Input v-model="m.people" maxlength="200" placeholder="Name(s), e.g. Angeline" class="h-9 min-w-0 flex-[2] basis-52" :aria-label="`People for ${m.role || 'role ' + (index + 1)}`" />
+                                <Input v-model="m.people" maxlength="200" placeholder="Name(s) (optional)" class="h-9 min-w-0 flex-[2] basis-52" :aria-label="`People for ${m.role || 'role ' + (index + 1)}`" />
                                 <div class="flex shrink-0 items-center">
                                     <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move ${m.role || 'row'} up`" @click="move(form.ministries, index, -1)"><ArrowUp /></Button>
                                     <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.ministries.length - 1" :aria-label="`Move ${m.role || 'row'} down`" @click="move(form.ministries, index, 1)"><ArrowDown /></Button>
@@ -172,12 +178,12 @@ const sections = [
                         <Button type="button" variant="outline" size="sm" @click="form.ministries.push(keyed({ role: '', people: '' }))"><Plus /> Add role</Button>
 
                         <div class="space-y-3 border-t border-border pt-4">
-                            <p class="text-sm font-medium text-foreground">Extra sections <span class="font-normal text-muted-foreground">e.g. Performances, Cleaners</span></p>
+                            <p class="text-sm font-medium text-foreground">Extra sections</p>
                             <div v-for="(b, index) in form.ministry_blocks" :key="b._key" class="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-[1fr_auto]">
-                                <Input v-model="b.title" required maxlength="60" placeholder="Title, e.g. Cleaners" class="h-9 font-semibold" :aria-label="`Section title ${index + 1}`" />
+                                <Input v-model="b.title" required maxlength="60" placeholder="Title" class="h-9 font-semibold" :aria-label="`Section title ${index + 1}`" />
                                 <Button type="button" variant="ghost" size="icon" class="h-9 w-9 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove ${b.title || 'section'}`" @click="remove(form.ministry_blocks, index)"><Trash2 /></Button>
-                                <Input v-model="b.body" maxlength="300" placeholder="e.g. College 3 & 4 | Tambourine/Maracas Team B" class="sm:col-span-2" :aria-label="`Text for ${b.title || 'section'}`" />
-                                <Input v-model="b.note" maxlength="150" placeholder="Small note (optional), e.g. Next: Youth B (December 13)" class="sm:col-span-2" :aria-label="`Small note for ${b.title || 'section'}`" />
+                                <Input v-model="b.body" maxlength="300" placeholder="Optional" class="sm:col-span-2" :aria-label="`Text for ${b.title || 'section'}`" />
+                                <Input v-model="b.note" maxlength="150" placeholder="Small note (optional)" class="sm:col-span-2" :aria-label="`Small note for ${b.title || 'section'}`" />
                                 <p v-if="form.errors[`ministry_blocks.${index}.title`]" class="text-xs font-medium text-destructive sm:col-span-2">{{ form.errors[`ministry_blocks.${index}.title`] }}</p>
                             </div>
                             <Button type="button" variant="outline" size="sm" @click="form.ministry_blocks.push(keyed({ title: '', body: '', note: '' }))"><Plus /> Add section</Button>

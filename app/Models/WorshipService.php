@@ -31,6 +31,8 @@ class WorshipService extends Model
         'song' => 'Song(s)',
         'scripture' => 'Bible passage',
         'text' => 'Name or text',
+        // value holds a ministry role; the name comes from the ministry announcement.
+        'ministry' => 'Name from ministry',
     ];
 
     /** Parts of the flow: a short list before the service, then the lettered order of service. */

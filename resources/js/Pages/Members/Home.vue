@@ -49,7 +49,7 @@ const firstName = computed(() => page.props.auth.user.name.split(' ')[0]);
                     <CardContent>
                         <template v-if="worship">
                             <p v-if="worship.title" class="mb-3 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground">Theme: {{ worship.title }}</p>
-                            <WorshipFlow :items="worship.items" :limit="6" />
+                            <WorshipFlow :items="worship.items" :ministries="worship.ministries" :limit="6" />
                         </template>
                         <p v-else class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
                             The worship flow hasn't been posted yet. Check back soon!

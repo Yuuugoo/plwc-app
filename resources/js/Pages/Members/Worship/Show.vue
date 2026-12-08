@@ -17,14 +17,8 @@ defineProps({ service: Object });
         <h1 class="mt-4 text-3xl font-bold tracking-tight text-foreground">
             {{ formatDay(service.service_date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) }}
         </h1>
-        <p v-if="service.title || service.leader" class="mt-2 text-muted-foreground">
-            <template v-if="service.title">{{ service.title }}</template>
-            <template v-if="service.title && service.leader"> · </template>
-            <template v-if="service.leader">Led by {{ service.leader }}</template>
-        </p>
-
         <div class="mt-8 rounded-2xl border border-border bg-white p-3 sm:p-4">
-            <WorshipFlow :items="service.items" class="p-2" />
+            <WorshipFlow :items="service.items" :ministries="service.ministries" class="p-2" />
         </div>
         <section v-if="service.ministries.length || service.ministry_blocks.length" class="mt-8">
             <h2 class="mb-3 text-xl font-bold text-foreground">Ministry announcement</h2>

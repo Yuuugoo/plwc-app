@@ -31,8 +31,6 @@ class WorshipServiceController extends Controller
             ->through(fn (WorshipService $s) => [
                 'id' => $s->id,
                 'service_date' => $s->service_date->toDateString(),
-                'title' => $s->title,
-                'leader' => $s->leader,
                 'song_count' => count($s->songTitles()),
                 'ministry_count' => count($s->ministries ?? []),
                 'item_count' => count($s->items ?? []),
@@ -133,8 +131,6 @@ class WorshipServiceController extends Controller
     {
         $data = $request->validate([
             'service_date' => ['required', 'date'],
-            'title' => ['nullable', 'string', 'max:150'],
-            'leader' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
             'items.*.section' => ['required', Rule::in(WorshipService::SECTIONS)],
@@ -153,10 +149,10 @@ class WorshipServiceController extends Controller
         ], [
             'items.required' => 'Add at least one item to the flow.',
             'items.min' => 'Add at least one item to the flow.',
-            'items.*.label.required' => 'Each item needs a name, e.g. Praise.',
+            'items.*.label.required' => 'Each item needs a name.',
             'items.*.link.url' => 'Links must start with https://',
-            'ministries.*.role.required' => 'Each ministry row needs a role, e.g. Emcee.',
-            'ministry_blocks.*.title.required' => 'Each extra section needs a title, e.g. Cleaners.',
+            'ministries.*.role.required' => 'Each ministry row needs a role.',
+            'ministry_blocks.*.title.required' => 'Each extra section needs a title.',
         ]);
 
         // Keep only known keys so nothing unexpected ends up in the JSON.
@@ -174,30 +170,31 @@ class WorshipServiceController extends Controller
     /** Starting point for a brand-new service, following the church's usual Sunday. @return array<string, mixed> */
     public static function defaults(): array
     {
-        $item = fn ($section, $label, $type = 'text') => ['section' => $section, 'label' => $label, 'type' => $type, 'value' => null, 'note' => null, 'link' => null];
+        $item = fn ($section, $label, $type = 'text', $value = null) => ['section' => $section, 'label' => $label, 'type' => $type, 'value' => $value, 'note' => null, 'link' => null];
+        $from = fn ($section, $label, $role = null) => $item($section, $label, 'ministry', $role ?? $label);
 
         return [
             'items' => [
-                $item('before', 'Opening Prayer'),
+                $from('before', 'Bible Study Opening Prayer'),
                 $item('before', 'Before Bible Study', 'song'),
-                $item('before', 'Lake-wood Church Principle'),
+                $from('before', 'Lake-wood Church Principle', 'Principles'),
                 $item('before', 'After Bible Study', 'song'),
                 $item('main', 'Praise', 'song'),
                 $item('main', 'Opening Prayer', 'scripture'),
                 $item('main', 'Praise', 'song'),
                 $item('main', "Apostle's Creed"),
                 $item('main', 'Praise', 'song'),
-                $item('main', 'Congregational Prayer'),
+                $from('main', 'Congregational Prayer'),
                 $item('main', 'Performance'),
                 $item('main', 'Bible Reading', 'scripture'),
                 $item('main', 'Praise', 'song'),
-                $item('main', 'Sermon'),
+                $from('main', 'Sermon'),
                 $item('main', 'Praise & Pray', 'song'),
                 $item('main', 'Offering & Prayer', 'song'),
                 $item('main', 'Praise', 'song'),
                 $item('main', 'Benediction', 'scripture'),
                 $item('main', 'Praise', 'song'),
-                $item('main', 'Announcement'),
+                $from('main', 'Announcement'),
             ],
             'ministries' => array_map(fn ($role) => ['role' => $role, 'people' => null], [
                 'Emcee', 'Translators', 'Congregational Prayer', 'Powerpoint', 'Offering', 'Announcement',
@@ -217,8 +214,6 @@ class WorshipServiceController extends Controller
         return [
             'id' => $s->id,
             'service_date' => $s->service_date->toDateString(),
-            'title' => $s->title,
-            'leader' => $s->leader,
             'notes' => $s->notes,
             'items' => $s->items ?? [],
             'ministries' => $s->ministries ?? [],
