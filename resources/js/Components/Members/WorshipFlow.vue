@@ -21,7 +21,7 @@ const hidden = computed(() => flow.value.main.length - main.value.length);
         <ul v-if="flow.before.length && !limit" class="space-y-1 rounded-xl bg-muted/60 px-4 py-3">
             <li v-for="(item, i) in flow.before" :key="`b${i}`" class="flex gap-2">
                 <span aria-hidden="true">✌</span>
-                <span><span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span></span>
+                <span><span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link && !item.song ? 'a' : 'span'" :href="item.link && !item.song ? item.link : undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><template v-if="item.song"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" class="text-amber-600">{{ item.song }}</component> 🎶</template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span></span>
             </li>
         </ul>
 
@@ -29,7 +29,7 @@ const hidden = computed(() => flow.value.main.length - main.value.length);
             <li v-for="(item, i) in main" :key="`m${i}`" class="flex gap-3">
                 <span class="w-6 shrink-0 text-right font-semibold text-primary">{{ letter(i) }}.</span>
                 <span class="min-w-0">
-                    <span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span>
+                    <span class="font-semibold text-foreground">{{ item.label }}</span><template v-if="item.value"> / <component :is="item.link && !item.song ? 'a' : 'span'" :href="item.link && !item.song ? item.link : undefined" target="_blank" rel="noopener noreferrer" :class="valueClass[item.type]">{{ item.value }}</component><span v-if="item.type === 'song'" aria-hidden="true"> 🎶</span></template><template v-if="item.song"> / <component :is="item.link ? 'a' : 'span'" :href="item.link || undefined" target="_blank" rel="noopener noreferrer" class="text-amber-600">{{ item.song }}</component> 🎶</template><span v-if="item.note" class="italic text-muted-foreground"> ({{ item.note }})</span>
                 </span>
             </li>
         </ol>

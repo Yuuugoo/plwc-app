@@ -33,7 +33,14 @@ class WorshipService extends Model
         'text' => 'Name or text',
         // value holds a ministry role; the name comes from the ministry announcement.
         'ministry' => 'Name from ministry',
+        // Fixed items with their own layout (no type choice in the form):
+        'plain' => 'Name only',                       // e.g. Apostle's Creed
+        'opening' => 'Opening prayer',                // passage, then the emcee prays (note)
+        'performance' => 'Performance',               // value: group, note: song
     ];
+
+    /** Types offered in the form's dropdown; the others are fixed items. */
+    public const CHOOSABLE_TYPES = ['song', 'scripture', 'text', 'ministry'];
 
     /** Parts of the flow: a short list before the service, then the lettered order of service. */
     public const SECTIONS = ['before', 'main'];
