@@ -37,9 +37,9 @@ const form = useForm({
 });
 
 const placeholder = {
-    song: 'Song titles (optional)',
-    scripture: 'Optional',
-    text: 'Who (optional)',
+    song: 'Song titles',
+    scripture: '',
+    text: 'Who',
 };
 
 // Roles typed in the ministry announcement below, for "Name from ministry" items.
@@ -96,7 +96,7 @@ const submit = () => {
                         <Input id="service_date" v-model="form.service_date" type="date" required />
                     </FormField>
                     <FormField label="Notes for members" for="notes" :error="form.errors.notes" optional>
-                        <Textarea id="notes" v-model="form.notes" rows="3" maxlength="2000" placeholder="Optional" />
+                        <Textarea id="notes" v-model="form.notes" rows="3" maxlength="2000" />
                     </FormField>
                 </CardContent>
             </Card>
@@ -116,7 +116,7 @@ const submit = () => {
                                     <Input v-model="m.role" required maxlength="60" placeholder="Role" class="h-9" :aria-label="`Ministry role ${index + 1}`" />
                                     <p v-if="form.errors[`ministries.${index}.role`]" class="mt-1 text-xs font-medium text-destructive">{{ form.errors[`ministries.${index}.role`] }}</p>
                                 </div>
-                                <Input v-model="m.people" maxlength="200" placeholder="Name(s) (optional)" class="h-9 min-w-0 flex-[2] basis-52" :aria-label="`People for ${m.role || 'role ' + (index + 1)}`" />
+                                <Input v-model="m.people" maxlength="200" placeholder="Name(s)" class="h-9 min-w-0 flex-[2] basis-52" :aria-label="`People for ${m.role || 'role ' + (index + 1)}`" />
                                 <div class="flex shrink-0 items-center">
                                     <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === 0" :aria-label="`Move ${m.role || 'row'} up`" @click="move(form.ministries, index, -1)"><ArrowUp /></Button>
                                     <Button type="button" variant="ghost" size="icon" class="h-8 w-8" :disabled="index === form.ministries.length - 1" :aria-label="`Move ${m.role || 'row'} down`" @click="move(form.ministries, index, 1)"><ArrowDown /></Button>
@@ -131,8 +131,8 @@ const submit = () => {
                             <div v-for="(b, index) in form.ministry_blocks" :key="b._key" class="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-[1fr_auto]">
                                 <Input v-model="b.title" required maxlength="60" placeholder="Title" class="h-9 font-semibold" :aria-label="`Section title ${index + 1}`" />
                                 <Button type="button" variant="ghost" size="icon" class="h-9 w-9 text-destructive hover:bg-red-50 hover:text-destructive" :aria-label="`Remove ${b.title || 'section'}`" @click="remove(form.ministry_blocks, index)"><Trash2 /></Button>
-                                <Input v-model="b.body" maxlength="300" placeholder="Optional" class="sm:col-span-2" :aria-label="`Text for ${b.title || 'section'}`" />
-                                <Input v-model="b.note" maxlength="150" placeholder="Small note (optional)" class="sm:col-span-2" :aria-label="`Small note for ${b.title || 'section'}`" />
+                                <Input v-model="b.body" maxlength="300" class="sm:col-span-2" :aria-label="`Text for ${b.title || 'section'}`" />
+                                <Input v-model="b.note" maxlength="150" placeholder="Small note" class="sm:col-span-2" :aria-label="`Small note for ${b.title || 'section'}`" />
                                 <p v-if="form.errors[`ministry_blocks.${index}.title`]" class="text-xs font-medium text-destructive sm:col-span-2">{{ form.errors[`ministry_blocks.${index}.title`] }}</p>
                             </div>
                             <Button type="button" variant="outline" size="sm" @click="form.ministry_blocks.push(keyed({ title: '', body: '', note: '' }))"><Plus /> Add section</Button>
@@ -172,9 +172,9 @@ const submit = () => {
                                         </span>
                                     </div>
                                     <Input v-else v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
-                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets (optional)" :aria-label="`Note for item ${index + 1}`" />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets" :aria-label="`Note for item ${index + 1}`" />
                                     <div>
-                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link (optional)" :aria-label="`Link for item ${index + 1}`" />
+                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link" :aria-label="`Link for item ${index + 1}`" />
                                         <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
                                     </div>
                                 </div>
