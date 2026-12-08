@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Input } from '@/Components/ui/input';
 import { NativeSelect } from '@/Components/ui/native-select';
 import { Textarea } from '@/Components/ui/textarea';
-import { letter, resolveItem } from '@/Support/worship';
+import { letter, resolveItem, songList } from '@/Support/worship';
 import { formatDay } from '@/lib/dates';
 
 const props = defineProps({
@@ -27,11 +27,22 @@ const start = props.service ?? props.defaults ?? {};
 let nextKey = 0;
 const keyed = (row) => ({ ...row, _key: nextKey++ });
 const blankItem = (section) => ({ section, label: '', type: 'text', value: '', note: '', link: '' });
+// Song items hold a list of songs, each with its own link.
+const blankSong = () => keyed({ title: '', link: '' });
+const withSongs = (item) => {
+    if (item.type === 'song' && !item.songs?.length) {
+        const songs = songList(item).map((song) => keyed({ title: song.title, link: song.link ?? '' }));
+        item.songs = songs.length ? songs : [blankSong()];
+    } else if (item.songs) {
+        item.songs = item.songs.map((song) => (song._key === undefined ? keyed({ link: '', ...song }) : song));
+    }
+    return item;
+};
 
 const form = useForm({
     service_date: props.service?.service_date ?? props.nextSunday ?? '',
     notes: props.service?.notes ?? '',
-    items: (start.items ?? []).map((i) => keyed({ ...blankItem('main'), ...i })),
+    items: (start.items ?? []).map((i) => withSongs(keyed({ ...blankItem('main'), ...i }))),
     ministries: (start.ministries ?? []).map((m) => keyed({ role: '', people: '', ...m })),
     ministry_blocks: (start.ministry_blocks ?? []).map((b) => keyed({ title: '', body: '', note: '', ...b })),
 });
@@ -58,6 +69,7 @@ const chooseRole = (item, role) => {
     Object.assign(item, { value: role, label: role, note: '', link: '' });
 };
 const useMinistry = (item) => {
+    withSongs(item);
     if (item.type !== 'ministry') return;
     const match = roles.value.find((r) => r.toLowerCase() === item.label.trim().toLowerCase());
     Object.assign(item, { value: match ?? '', label: match ?? item.label, note: '', link: '' });
@@ -86,6 +98,10 @@ const finishItem = (item) => {
     if (item.type === 'performance') return { ...item, value: performanceGroup(item) || null };
     if (item.type === 'plain') return { ...item, value: null, note: null, link: null };
     if (item.type === 'scripture') return { ...item, note: null, link: null };
+    if (item.type === 'song') {
+        const songs = (item.songs ?? []).filter((s) => s.title.trim()).map(({ _key, ...s }) => ({ title: s.title.trim(), link: s.link || null }));
+        return { ...item, songs, value: songs.map((s) => s.title).join(', ') || null, link: null };
+    }
     return canLink(item) ? item : { ...item, link: null };
 };
 
@@ -267,6 +283,22 @@ const submit = () => {
                                     <Input v-model="item.value" maxlength="300" placeholder="Bible passage" class="text-fuchsia-700" :aria-label="`Bible passage for item ${index + 1}`" />
                                 </div>
 
+                                <!-- Songs: each with its own link -->
+                                <div v-else-if="item.type === 'song'" class="mt-2 space-y-2 pl-9">
+                                    <div v-for="(song, si) in item.songs" :key="song._key" class="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                                        <Input v-model="song.title" maxlength="150" :placeholder="item.songs.length > 1 ? `Song ${si + 1}` : 'Song title'" class="text-amber-700" :aria-label="`Song ${si + 1} of item ${index + 1}`" />
+                                        <div>
+                                            <Input v-model="song.link" type="url" maxlength="500" placeholder="Link" :aria-label="`Link for song ${si + 1} of item ${index + 1}`" />
+                                            <p v-if="itemError(index, `songs.${si}.link`)" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, `songs.${si}.link`) }}</p>
+                                        </div>
+                                        <Button type="button" variant="ghost" size="icon" class="h-9 w-9 text-muted-foreground hover:text-destructive" :disabled="item.songs.length === 1" :aria-label="`Remove song ${si + 1}`" @click="item.songs.splice(si, 1)"><Trash2 /></Button>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <Button type="button" variant="outline" size="sm" @click="item.songs.push(blankSong())"><Plus /> Add song</Button>
+                                        <Input v-model="item.note" maxlength="150" placeholder="Note" class="h-9 min-w-0 flex-1 basis-48" :aria-label="`Note for item ${index + 1}`" />
+                                    </div>
+                                </div>
+
                                 <div v-else-if="item.type !== 'plain'" class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
                                     <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : '']" :aria-label="`Details of item ${index + 1}`" />
                                     <Input v-model="item.note" maxlength="150" placeholder="Note" :class="canLink(item) ? '' : 'sm:col-span-2'" :aria-label="`Note for item ${index + 1}`" />
@@ -277,7 +309,7 @@ const submit = () => {
                                 </div>
                             </li>
                         </ol>
-                        <Button type="button" variant="outline" size="sm" @click="form.items.push(keyed(blankItem('main')))"><Plus /> Add item</Button>
+                        <Button type="button" variant="outline" size="sm" @click="form.items.push(withSongs(keyed(blankItem('main'))))"><Plus /> Add item</Button>
                     </CardContent>
                 </Card>
 

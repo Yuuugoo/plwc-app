@@ -139,6 +139,10 @@ class WorshipServiceController extends Controller
             'items.*.value' => ['nullable', 'string', 'max:300'],
             'items.*.note' => ['nullable', 'string', 'max:150'],
             'items.*.link' => ['nullable', 'url:https,http', 'max:500'],
+            // Song items: each song with its own link (e.g. YouTube).
+            'items.*.songs' => ['nullable', 'array', 'max:10'],
+            'items.*.songs.*.title' => ['required', 'string', 'max:150'],
+            'items.*.songs.*.link' => ['nullable', 'url:https,http', 'max:500'],
             'ministries' => ['nullable', 'array', 'max:'.self::MAX_MINISTRIES],
             'ministries.*.role' => ['required', 'string', 'max:60'],
             'ministries.*.people' => ['nullable', 'string', 'max:200'],
@@ -151,6 +155,8 @@ class WorshipServiceController extends Controller
             'items.min' => 'Add at least one item to the flow.',
             'items.*.label.required' => 'Each item needs a name.',
             'items.*.link.url' => 'Links must start with https://',
+            'items.*.songs.*.title.required' => 'Each song needs a title.',
+            'items.*.songs.*.link.url' => 'Links must start with https://',
             'ministries.*.role.required' => 'Each ministry row needs a role.',
             'ministry_blocks.*.title.required' => 'Each extra section needs a title.',
         ]);
@@ -160,7 +166,19 @@ class WorshipServiceController extends Controller
             fn ($row) => collect($keys)->mapWithKeys(fn ($k) => [$k => ($row[$k] ?? null) === '' ? null : ($row[$k] ?? null)])->all(),
             array_values($rows),
         );
-        $data['items'] = $clean($data['items'], ['section', 'label', 'type', 'value', 'note', 'link']);
+        $data['items'] = array_map(function ($item, $raw) {
+            // Song items keep a list of { title, link }; value is the titles in one line
+            // (used by the posters and summaries).
+            $songs = $item['type'] === 'song' && ! empty($raw['songs'])
+                ? array_map(fn ($s) => ['title' => $s['title'], 'link' => ($s['link'] ?? null) ?: null], array_values($raw['songs']))
+                : null;
+            if ($songs) {
+                $item['value'] = implode(', ', array_column($songs, 'title'));
+                $item['link'] = null;
+            }
+
+            return [...$item, 'songs' => $songs];
+        }, $clean($data['items'], ['section', 'label', 'type', 'value', 'note', 'link']), array_values($data['items']));
         $data['ministries'] = $clean($data['ministries'] ?? [], ['role', 'people']);
         $data['ministry_blocks'] = $clean($data['ministry_blocks'] ?? [], ['title', 'body', 'note']);
 
