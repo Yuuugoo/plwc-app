@@ -175,10 +175,10 @@ class WorshipServiceController extends Controller
 
         return [
             'items' => [
-                $from('before', 'Bible Study Opening Prayer'),
-                $item('before', 'Before Bible Study', 'song'),
-                $from('before', 'Lake-wood Church Principle', 'Principles'),
-                $item('before', 'After Bible Study', 'song'),
+                $from('main', 'Bible Study Opening Prayer'),
+                $item('main', 'Before Bible Study', 'song'),
+                $from('main', 'Lake-wood Church Principle', 'Principles'),
+                $item('main', 'After Bible Study', 'song'),
                 $item('main', 'Praise', 'song'),
                 $item('main', 'Opening Prayer', 'scripture'),
                 $item('main', 'Praise', 'song'),
