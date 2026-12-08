@@ -36,6 +36,11 @@ const valueColor = computed(() => ({
                 <span :style="{ color: valueColor, fontWeight: 600, textDecoration: b.item.type === 'scripture' ? 'underline' : 'none', textUnderlineOffset: px(5) }">{{ b.item.value }}</span>
                 <span v-if="b.item.type === 'song'"> 🎶</span>
             </template>
+            <template v-if="b.item.song">
+                <span> / </span>
+                <span :style="{ color: theme.song, fontWeight: 600 }">{{ b.item.song }}</span>
+                <span> 🎶</span>
+            </template>
             <span v-if="b.item.note" :style="{ fontStyle: 'italic', opacity: 0.8 }"> ({{ b.item.note }})</span>
         </span>
     </div>

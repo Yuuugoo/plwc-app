@@ -28,6 +28,11 @@ export const valueClass = {
  * people given that role in the ministry announcement instead.
  */
 export const resolveItem = (item, ministries = []) => {
+    // Fixed items shown like the others: the opening prayer is a passage,
+    // a performance is "group" followed by its song.
+    if (item.type === 'opening') return { ...item, type: 'scripture' };
+    if (item.type === 'performance') return { ...item, type: 'text', note: null, song: item.note || null };
+    if (item.type === 'plain') return { ...item, value: null, note: null };
     if (item.type !== 'ministry') return item;
     const role = (item.value ?? '').trim().toLowerCase();
     const people = ministries.find((m) => (m.role ?? '').trim().toLowerCase() === role)?.people ?? '';

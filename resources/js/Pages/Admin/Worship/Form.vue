@@ -63,7 +63,31 @@ const useMinistry = (item) => {
     Object.assign(item, { value: match ?? '', label: match ?? item.label, note: '', link: '' });
 };
 // Links only make sense for songs and performances.
-const canLink = (item) => item.type === 'song' || /performance/i.test(item.label);
+const canLink = (item) => item.type === 'song' || item.type === 'performance';
+
+// Fixed items (Opening Prayer, Apostle's Creed, Performance) have their own layout, no type choice.
+const CHOOSABLE = ['song', 'scripture', 'text', 'ministry'];
+const choosableTypes = computed(() => Object.fromEntries(Object.entries(props.itemTypes).filter(([k]) => CHOOSABLE.includes(k))));
+const isFixed = (item) => ['plain', 'opening', 'performance'].includes(item.type);
+
+// Opening prayer: the emcee prays after the passage, so the name lives in the Emcee row.
+const emceeRow = computed(() => form.ministries.find((m) => m.role.trim().toLowerCase() === 'emcee'));
+// Performance: the group comes from the "Performances" section of the ministry announcement.
+const performancesBlock = computed(() => form.ministry_blocks.find((b) => /performance/i.test(b.title)));
+const performanceGroup = (item) => (performancesBlock.value ? performancesBlock.value.body : item.value);
+const setPerformanceGroup = (item, v) => { if (performancesBlock.value) performancesBlock.value.body = v; else item.value = v; };
+
+// What gets saved for the fixed items, from the ministry announcement.
+const finishItem = (item) => {
+    if (item.type === 'opening') {
+        const emcee = emceeRow.value?.people?.trim();
+        return { ...item, note: emcee ? `followed by ${emcee}'s own prayer` : null, link: null };
+    }
+    if (item.type === 'performance') return { ...item, value: performanceGroup(item) || null };
+    if (item.type === 'plain') return { ...item, value: null, note: null, link: null };
+    if (item.type === 'scripture') return { ...item, note: null, link: null };
+    return canLink(item) ? item : { ...item, link: null };
+};
 
 const remove = (list, index) => list.splice(index, 1);
 const move = (list, index, delta) => {
@@ -84,7 +108,7 @@ const submit = () => {
     const strip = (rows) => rows.map(({ _key, ...row }) => row);
     form.transform((data) => ({
         ...data,
-        items: strip(data.items).map((i) => (canLink(i) ? i : { ...i, link: null })),
+        items: strip(data.items).map(finishItem),
         ministries: strip(data.ministries),
         ministry_blocks: strip(data.ministry_blocks),
     }));
@@ -183,8 +207,8 @@ const submit = () => {
                                     </NativeSelect>
                                     <template v-else>
                                         <Input v-model="item.label" required maxlength="80" placeholder="Item name" class="h-9 min-w-0 flex-1 basis-40 font-semibold" :aria-label="`Name of item ${index + 1}`" />
-                                        <NativeSelect v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`" @change="useMinistry(item)">
-                                            <option v-for="(label, value) in itemTypes" :key="value" :value="value">{{ label }}</option>
+                                        <NativeSelect v-if="!isFixed(item)" v-model="item.type" class="h-9 w-48 shrink-0" :aria-label="`What follows item ${index + 1}`" @change="useMinistry(item)">
+                                            <option v-for="(label, value) in choosableTypes" :key="value" :value="value">{{ label }}</option>
                                         </NativeSelect>
                                     </template>
                                     <div class="ml-auto flex shrink-0 items-center">
@@ -207,9 +231,45 @@ const submit = () => {
                                     />
                                     <p v-else class="text-sm text-amber-700">Choose a role, or add it to the ministry announcement above.</p>
                                 </div>
-                                <div v-else class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
-                                    <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : item.type === 'scripture' ? 'text-fuchsia-700' : '']" :aria-label="`Details of item ${index + 1}`" />
-                                    <Input v-model="item.note" maxlength="150" placeholder="Note in brackets" :class="canLink(item) ? '' : 'sm:col-span-2'" :aria-label="`Note for item ${index + 1}`" />
+                                <!-- Opening prayer: passage, then the emcee prays -->
+                                <div v-else-if="item.type === 'opening'" class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <Input v-model="item.value" maxlength="300" placeholder="Bible passage" class="text-fuchsia-700" :aria-label="`Bible passage for item ${index + 1}`" />
+                                    <Input
+                                        v-if="emceeRow"
+                                        :model-value="emceeRow.people"
+                                        maxlength="200"
+                                        placeholder="Emcee"
+                                        :aria-label="`Emcee who prays for item ${index + 1}`"
+                                        @update:model-value="(v) => (emceeRow.people = v)"
+                                    />
+                                    <p v-else class="self-center text-sm text-amber-700">Add an Emcee to the ministry announcement above.</p>
+                                </div>
+
+                                <!-- Performance: group from the ministry announcement, plus the song -->
+                                <div v-else-if="item.type === 'performance'" class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <Input
+                                        :model-value="performanceGroup(item)"
+                                        maxlength="300"
+                                        placeholder="Group name"
+                                        class="sm:col-span-2"
+                                        :aria-label="`Group performing for item ${index + 1}`"
+                                        @update:model-value="(v) => setPerformanceGroup(item, v)"
+                                    />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Song" class="text-amber-700" :aria-label="`Song for item ${index + 1}`" />
+                                    <div>
+                                        <Input v-model="item.link" type="url" maxlength="500" placeholder="Link" :aria-label="`Link for item ${index + 1}`" />
+                                        <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
+                                    </div>
+                                </div>
+
+                                <!-- Bible passage: no note -->
+                                <div v-else-if="item.type === 'scripture'" class="mt-2 pl-9">
+                                    <Input v-model="item.value" maxlength="300" placeholder="Bible passage" class="text-fuchsia-700" :aria-label="`Bible passage for item ${index + 1}`" />
+                                </div>
+
+                                <div v-else-if="item.type !== 'plain'" class="mt-2 grid gap-2 pl-9 sm:grid-cols-2">
+                                    <Input v-model="item.value" maxlength="300" :placeholder="placeholder[item.type]" :class="['sm:col-span-2', item.type === 'song' ? 'text-amber-700' : '']" :aria-label="`Details of item ${index + 1}`" />
+                                    <Input v-model="item.note" maxlength="150" placeholder="Note" :class="canLink(item) ? '' : 'sm:col-span-2'" :aria-label="`Note for item ${index + 1}`" />
                                     <div v-if="canLink(item)">
                                         <Input v-model="item.link" type="url" maxlength="500" placeholder="Link" :aria-label="`Link for item ${index + 1}`" />
                                         <p v-if="itemError(index, 'link')" class="mt-1 text-xs font-medium text-destructive">{{ itemError(index, 'link') }}</p>
