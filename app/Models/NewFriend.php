@@ -29,11 +29,14 @@ class NewFriend extends Model
 
     public const AVATAR_DIRECTORY = 'friend_avatars';
 
-    public const GRADE_LEVELS = [
+    /** Church groups a newcomer can join (stored in the grade_level column). */
+    public const GROUPS = [
         'Elementary',
         'Highschool - 1st Year College',
         '2nd Year College - 3rd Year College',
         '4th Year College',
+        'Youth',
+        'Parents',
     ];
 
     protected $fillable = [
